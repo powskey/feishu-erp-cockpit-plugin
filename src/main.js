@@ -1,4 +1,5 @@
 import { bitable } from "@lark-base-open/js-sdk";
+import { CHINA_PROVINCES, CHINA_MAP_WIDTH, CHINA_MAP_HEIGHT } from "./china-map.js";
 import "./style.css";
 
 const app = document.getElementById("app");
@@ -120,6 +121,13 @@ const I18N = {
     yoy: "同比",
     mom: "环比",
     share: "占比",
+    region: "客户区域分布",
+    heat: "业务时段热力",
+    funnel: "履约漏斗",
+    orders: "销售订单",
+    outstock: "销售出库",
+    receivable: "应收单",
+    weekday: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
   },
   ja: {
     config: "プラグイン設定",
@@ -224,6 +232,13 @@ const I18N = {
     yoy: "前年比",
     mom: "前月比",
     share: "構成比",
+    region: "顧客地域分布",
+    heat: "時間帯ヒートマップ",
+    funnel: "履行ファネル",
+    orders: "受注",
+    outstock: "出庫",
+    receivable: "売掛",
+    weekday: ["月", "火", "水", "木", "金", "土", "日"],
   },
   en: {
     config: "Plugin settings",
@@ -328,6 +343,13 @@ const I18N = {
     yoy: "YoY",
     mom: "MoM",
     share: "Share",
+    region: "Customer regions",
+    heat: "Activity heatmap",
+    funnel: "Fulfilment flow",
+    orders: "Sales orders",
+    outstock: "Deliveries",
+    receivable: "Receivables",
+    weekday: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
   },
 };
 
@@ -351,10 +373,17 @@ const DEFAULTS = {
     purchaseMonth: "agg_purchase_month",
     purchaseSupplier: "agg_purchase_supplier",
     orgMonth: "agg_org_month",
+    region: "agg_region",
+    heat: "agg_heat",
+    outstockMonth: "agg_outstock_month",
+    receivableMonth: "agg_receivable_month",
   },
   sections: {
     kpi: true,
     analytics: true,
+    region: true,
+    heat: true,
+    funnel: true,
     biz: true,
     mix: true,
     org: true,
@@ -510,6 +539,32 @@ const DEMO = {
     }
     return rows;
   })(),
+  region: [
+    ["浙江", 9285, 292], ["广东", 5628, 79], ["山东", 2669, 64], ["安徽", 2358, 30],
+    ["上海", 1859, 69], ["江西", 769, 12], ["江苏", 640, 38], ["福建", 420, 22],
+    ["河南", 310, 15], ["湖北", 280, 12], ["四川", 210, 9], ["北京", 180, 14],
+    ["天津", 120, 8], ["河北", 96, 7], ["湖南", 88, 6], ["辽宁", 62, 5],
+    ["重庆", 54, 4], ["陕西", 40, 3], ["广西", 32, 3], ["山西", 22, 2],
+  ].map(([省份, 单量, 客户数]) => ({ 省份, 单量, 客户数 })),
+  heat: (() => {
+    const rows = [];
+    for (let d = 0; d < 7; d++) {
+      for (let h = 8; h < 20; h++) {
+        rows.push({ 时段: `${d}-${h}`, 单量: Math.round(30 + 60 * Math.sin(((h - 8) / 12) * Math.PI) + ((d * 7 + h) % 23)) });
+      }
+    }
+    return rows;
+  })(),
+  outstockMonth: Array.from({ length: 24 }, (_, i) => {
+    const d = new Date();
+    d.setMonth(d.getMonth() - (23 - i));
+    return { 月份: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, 单量: 180 + ((i * 41) % 160) };
+  }),
+  receivableMonth: Array.from({ length: 24 }, (_, i) => {
+    const d = new Date();
+    d.setMonth(d.getMonth() - (23 - i));
+    return { 月份: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, 单量: 20 + ((i * 13) % 40) };
+  }),
 };
 
 function cfg() {
@@ -647,7 +702,7 @@ async function loadData() {
       state.data = DEMO;
       state.salesCustomer = DEMO.salesCustomer;
     } else {
-      const [users, logs, close, schedules, process, business, inventory, salesMonth, purchaseMonth, orgMonth] = await Promise.all([
+      const [users, logs, close, schedules, process, business, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth] = await Promise.all([
         readTableByName(c.tables.user),
         readTableByName(c.tables.log),
         readTableByName(c.tables.close),
@@ -658,8 +713,12 @@ async function loadData() {
         readTableByName(c.tables.salesMonth),
         readTableByName(c.tables.purchaseMonth),
         readTableByName(c.tables.orgMonth),
+        readTableByName(c.tables.region),
+        readTableByName(c.tables.heat),
+        readTableByName(c.tables.outstockMonth),
+        readTableByName(c.tables.receivableMonth),
       ]);
-      state.data = { users, logs, close, schedules, process, business, inventory, salesMonth, purchaseMonth, orgMonth };
+      state.data = { users, logs, close, schedules, process, business, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth };
     }
     state.updatedAt = new Date();
     state.error = "";
@@ -926,8 +985,35 @@ function compute() {
       .slice(0, 8);
   })();
 
+  const regionRows = (d.region || [])
+    .map((row) => ({
+      province: String(row["省份"] || "").trim(),
+      count: Number(row["单量"]) || 0,
+      customers: Number(row["客户数"]) || 0,
+    }))
+    .filter((row) => row.province && row.count > 0)
+    .sort((a, b) => b.count - a.count);
+
+  const heatRows = (d.heat || []).map((row) => ({
+    bucket: String(row["时段"] || ""),
+    count: Number(row["单量"]) || 0,
+  }));
+
+  const funnel = (() => {
+    const sumLast = (rows, key) =>
+      rows.slice(-12).reduce((sum, row) => sum + (Number(row[key]) || 0), 0);
+    return {
+      orders: sumLast(salesMonth.map((r) => ({ c: r.count })), "c"),
+      outstock: sumLast((d.outstockMonth || []).map((r) => ({ c: Number(r["单量"]) || 0 })), "c"),
+      receivable: sumLast((d.receivableMonth || []).map((r) => ({ c: Number(r["单量"]) || 0 })), "c"),
+    };
+  })();
+
   return {
     docs: business.length,
+    regionRows,
+    heatRows,
+    funnel,
     salesMonth,
     purchaseMonth,
     salesTotal,
@@ -1208,6 +1294,142 @@ function sparkline(values) {
   </svg>`;
 }
 
+const PROVINCE_XY = {
+  北京: [116.4, 39.9], 天津: [117.2, 39.1], 河北: [114.5, 38.0], 山西: [112.5, 37.9],
+  内蒙古: [111.7, 40.8], 辽宁: [123.4, 41.8], 吉林: [125.3, 43.9], 黑龙江: [126.6, 45.8],
+  上海: [121.5, 31.2], 江苏: [118.8, 32.1], 浙江: [120.2, 29.2], 安徽: [117.3, 31.9],
+  福建: [119.3, 26.1], 江西: [115.9, 28.7], 山东: [117.0, 36.7], 河南: [113.6, 34.8],
+  湖北: [114.3, 30.6], 湖南: [113.0, 28.2], 广东: [113.3, 23.1], 广西: [108.3, 22.8],
+  海南: [109.7, 19.2], 重庆: [106.5, 29.6], 四川: [104.1, 30.7], 贵州: [106.7, 26.6],
+  云南: [102.7, 25.0], 西藏: [91.1, 29.7], 陕西: [108.9, 34.3], 甘肃: [103.8, 36.1],
+  青海: [101.8, 36.6], 宁夏: [106.3, 38.5], 新疆: [87.6, 43.8], 香港: [114.2, 22.3],
+  澳门: [113.5, 22.2], 台湾: [121.5, 25.0],
+};
+
+function projectProvince(name) {
+  const pair = PROVINCE_XY[name];
+  if (!pair) return null;
+  const [lon, lat] = pair;
+  const x = ((lon - 73.0) / (135.5 - 73.0)) * CHINA_MAP_WIDTH;
+  const y = CHINA_MAP_HEIGHT - ((lat - 17.0) / (54.0 - 17.0)) * CHINA_MAP_HEIGHT;
+  return [x, y];
+}
+
+function chinaMap(rows) {
+  if (!rows.length) return `<div class="empty">${t.empty}</div>`;
+  const max = Math.max(...rows.map((r) => r.count), 1);
+  const bubbles = rows
+    .map((row) => {
+      const projected = projectProvince(row.province);
+      if (!projected) return "";
+      const [x, y] = projected;
+      const r = 6 + Math.sqrt(row.count / max) * 26;
+      return `<g class="bubble">
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" class="bubble-halo"></circle>
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * 0.55).toFixed(1)}" class="bubble-core"></circle>
+        <text x="${x.toFixed(1)}" y="${(y - r - 4).toFixed(1)}" class="bubble-label">${esc(row.province)}</text>
+      </g>`;
+    })
+    .join("");
+
+  const provinces = Object.entries(CHINA_PROVINCES)
+    .map(([name, d]) => `<path d="${d}" class="province" data-name="${esc(name)}"></path>`)
+    .join("");
+
+  return `<div class="map-wrap">
+    <svg viewBox="0 0 ${CHINA_MAP_WIDTH} ${CHINA_MAP_HEIGHT}" class="china-map" preserveAspectRatio="xMidYMid meet">
+      <g class="provinces">${provinces}</g>
+      <g class="bubbles">${bubbles}</g>
+    </svg>
+    <div class="map-legend">${rows
+      .slice(0, 5)
+      .map((r) => `<span><b>${esc(r.province)}</b> ${fmt(r.count)}</span>`)
+      .join("")}</div>
+  </div>`;
+}
+
+function heatmap(rows) {
+  if (!rows.length) return `<div class="empty">${t.empty}</div>`;
+  const matrix = Array.from({ length: 7 }, () => Array(24).fill(0));
+  for (const row of rows) {
+    const [d, h] = String(row.bucket).split("-").map(Number);
+    if (Number.isFinite(d) && Number.isFinite(h) && matrix[d] && h >= 0 && h < 24) {
+      matrix[d][h] += row.count;
+    }
+  }
+  const values = matrix.flat();
+  const max = Math.max(...values, 1);
+  const minHour = 7;
+  const maxHour = 20;
+  const span = maxHour - minHour + 1;
+
+  const dayRows = matrix
+    .map((line, d) => {
+      const cells = line
+        .slice(minHour, maxHour + 1)
+        .map((v, i) => {
+          const level = Math.pow(v / max, 0.72);
+          return `<span class="heat-cell" style="--v:${level.toFixed(3)}" title="${t.weekday[d]} ${minHour + i}:00 · ${fmt(v)}"></span>`;
+        })
+        .join("");
+      return `<div class="heat-row"><span class="heat-day">${t.weekday[d]}</span>${cells}</div>`;
+    })
+    .join("");
+
+  const axis = Array.from({ length: span }, (_, i) => {
+    const hour = minHour + i;
+    return `<span>${hour % 3 === 0 ? `${hour}:00` : ""}</span>`;
+  }).join("");
+
+  return `<div class="heat">
+    <div class="heat-rows">${dayRows}</div>
+    <div class="heat-axis"><span class="heat-day"></span>${axis}</div>
+  </div>`;
+}
+
+function sankey(flows) {
+  const { orders, outstock, receivable } = flows;
+  if (!orders) return `<div class="empty">${t.empty}</div>`;
+  const w = 420;
+  const h = 170;
+  const barW = 16;
+  const top = 14;
+  const usable = h - top * 2 - 18;
+  const max = Math.max(orders, outstock, receivable, 1);
+  const heightOf = (v) => Math.max(6, (v / max) * usable);
+  const nodes = [
+    { x: 46, label: t.orders, value: orders },
+    { x: w / 2, label: t.outstock, value: outstock },
+    { x: w - 46, label: t.receivable, value: receivable },
+  ];
+  const colored = ["var(--accent)", "#38bdf8", "#a78bfa"];
+  const bars = nodes
+    .map((n, i) => {
+      const bh = heightOf(n.value);
+      const y = top + (usable - bh) / 2;
+      return `<rect x="${n.x - barW / 2}" y="${y}" width="${barW}" height="${bh}" rx="4" fill="${colored[i]}" opacity="0.92"/>
+        <text x="${n.x}" y="${h - 22}" class="flow-label" text-anchor="middle">${n.label}</text>
+        <text x="${n.x}" y="${h - 8}" class="flow-value" text-anchor="middle">${fmt(n.value)}</text>`;
+    })
+    .join("");
+  const ribbons = nodes
+    .slice(0, 2)
+    .map((n, i) => {
+      const next = nodes[i + 1];
+      const bh = heightOf(n.value);
+      const nh = heightOf(next.value);
+      const y1 = top + (usable - bh) / 2;
+      const y2 = top + (usable - nh) / 2;
+      const x1 = n.x + barW / 2;
+      const x2 = next.x - barW / 2;
+      const mid = (x1 + x2) / 2;
+      const d = `M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2} L${x2} ${y2 + nh} C${mid} ${y2 + nh} ${mid} ${y1 + bh} ${x1} ${y1 + bh} Z`;
+      return `<path d="${d}" fill="${colored[i]}" opacity="0.16"/>`;
+    })
+    .join("");
+  return `<svg viewBox="0 0 ${w} ${h}" class="flow" preserveAspectRatio="xMidYMid meet">${ribbons}${bars}</svg>`;
+}
+
 function panel(title, body, extraClass = "") {
   return `<section class="panel ${extraClass}">
     <header class="panel-head"><h2>${esc(title)}</h2></header>
@@ -1315,6 +1537,12 @@ function cockpitHtml() {
     </section>` : ""}
 
     <section class="grid">
+      ${sections.region ? panel(t.region, chinaMap(m.regionRows), "span-2") : ""}
+      ${sections.heat ? panel(t.heat, heatmap(m.heatRows), "span-1") : ""}
+      ${sections.funnel ? panel(t.funnel, sankey(m.funnel), "span-1") : ""}
+    </section>
+
+    <section class="grid">
       ${sections.biz ? panel(t.biz, areaChart(m.dailyDocs), "span-2") : ""}
       ${sections.user ? panel(t.userStatus, donut(m.active, m.disabled), "span-1") : ""}
       ${sections.ops ? panel(t.topOps, bars(m.topOps, t.empty), "span-1") : ""}
@@ -1413,10 +1641,17 @@ function renderConfig() {
       <label>销售客户表<select id="cfg-table-sales-customer">${tableOptions(c.tables.salesCustomer)}</select></label>
       <label>采购月度表<select id="cfg-table-purchase-month">${tableOptions(c.tables.purchaseMonth)}</select></label>
       <label>组织月度表<select id="cfg-table-org-month">${tableOptions(c.tables.orgMonth)}</select></label>
+      <label>区域聚合表<select id="cfg-table-region">${tableOptions(c.tables.region)}</select></label>
+      <label>时段热力表<select id="cfg-table-heat">${tableOptions(c.tables.heat)}</select></label>
+      <label>出库月度表<select id="cfg-table-outstock">${tableOptions(c.tables.outstockMonth)}</select></label>
+      <label>应收月度表<select id="cfg-table-receivable">${tableOptions(c.tables.receivableMonth)}</select></label>
 
       <h3>${t.sections}</h3>
       ${check("kpi", t.secKpi)}
       ${check("analytics", t.analytics)}
+      ${check("region", t.region)}
+      ${check("heat", t.heat)}
+      ${check("funnel", t.funnel)}
       ${check("biz", t.secBiz)}
       ${check("mix", t.secMix)}
       ${check("audit", t.secAudit)}
@@ -1466,6 +1701,10 @@ async function saveConfig() {
         salesCustomer: document.getElementById("cfg-table-sales-customer").value,
         purchaseMonth: document.getElementById("cfg-table-purchase-month").value,
         orgMonth: document.getElementById("cfg-table-org-month").value,
+        region: document.getElementById("cfg-table-region").value,
+        heat: document.getElementById("cfg-table-heat").value,
+        outstockMonth: document.getElementById("cfg-table-outstock").value,
+        receivableMonth: document.getElementById("cfg-table-receivable").value,
       },
       sections,
     },

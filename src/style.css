@@ -461,6 +461,60 @@ button { font-family: inherit; }
 .chip-mini.bad b { color: #f87171; }
 .chip-mini.good b { color: #34d399; }
 
+/* ---------- china map ---------- */
+.map-wrap { display: flex; flex-direction: column; gap: 6px; }
+
+.china-map { width: 100%; height: 320px; display: block; }
+.province {
+  fill: color-mix(in srgb, var(--accent) 7%, transparent);
+  stroke: color-mix(in srgb, var(--accent) 22%, transparent);
+  stroke-width: 1.4;
+  transition: fill 0.2s ease;
+}
+.province:hover { fill: color-mix(in srgb, var(--accent) 16%, transparent); }
+
+.bubble-halo { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+.bubble-core { fill: var(--accent); opacity: 0.92; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 45%, transparent)); }
+.bubble-label { fill: var(--text); font-size: 15px; font-family: var(--sans); text-anchor: middle; opacity: 0.85; }
+
+.map-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 9px; color: var(--muted); }
+.map-legend b { color: var(--text); margin-right: 3px; }
+
+/* ---------- heatmap ---------- */
+.heat { display: flex; flex-direction: column; gap: 5px; }
+
+.heat-rows { display: flex; flex-direction: column; gap: 4px; }
+
+.heat-row {
+  display: grid;
+  grid-template-columns: 26px repeat(14, minmax(0, 1fr));
+  gap: 3px;
+  align-items: center;
+}
+
+.heat-day { font-size: 7.5px; color: var(--muted); white-space: nowrap; }
+
+.heat-cell {
+  height: 14px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) calc(var(--v) * 86% + 5%), transparent);
+}
+
+.heat-axis {
+  display: grid;
+  grid-template-columns: 26px repeat(14, minmax(0, 1fr));
+  gap: 3px;
+  font-family: var(--mono);
+  font-size: 6.5px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- sankey ---------- */
+.flow { width: 100%; height: 168px; display: block; }
+.flow-label { fill: var(--muted); font-size: 9px; font-family: var(--sans); }
+.flow-value { fill: var(--text); font-size: 11px; font-family: var(--mono); font-weight: 600; }
+
 /* ---------- fullscreen ---------- */
 body.fullscreen .cockpit { padding: 22px 28px 24px; gap: 16px; }
 body.fullscreen .cockpit-head h1 { font-size: 20px; letter-spacing: 0.6px; }
