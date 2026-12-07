@@ -111,6 +111,15 @@ const I18N = {
     suppliers: "供应商数",
     cumulative: "累计",
     latestMonth: "最新月",
+    volume: "业务量",
+    salesDocs: "销售单量",
+    purchaseDocs: "采购单量",
+    activeOrgs: "活跃组织",
+    activeDays: "有单天数",
+    showMoney: "显示金额（敏感）",
+    yoy: "同比",
+    mom: "环比",
+    share: "占比",
   },
   ja: {
     config: "プラグイン設定",
@@ -206,6 +215,15 @@ const I18N = {
     suppliers: "仕入先数",
     cumulative: "累計",
     latestMonth: "最新月",
+    volume: "業務量",
+    salesDocs: "売上伝票",
+    purchaseDocs: "仕入伝票",
+    activeOrgs: "活動組織",
+    activeDays: "伝票日数",
+    showMoney: "金額を表示（機密）",
+    yoy: "前年比",
+    mom: "前月比",
+    share: "構成比",
   },
   en: {
     config: "Plugin settings",
@@ -301,6 +319,15 @@ const I18N = {
     suppliers: "Suppliers",
     cumulative: "Cumulative",
     latestMonth: "Latest month",
+    volume: "Volume",
+    salesDocs: "Sales docs",
+    purchaseDocs: "Purchase docs",
+    activeOrgs: "Active orgs",
+    activeDays: "Active days",
+    showMoney: "Show amounts (sensitive)",
+    yoy: "YoY",
+    mom: "MoM",
+    share: "Share",
   },
 };
 
@@ -310,6 +337,7 @@ const t = I18N[lang] || I18N.zh;
 const DEFAULTS = {
   title: "ERP 运维驾驶舱",
   accent: "#22d3ee",
+  showMoney: false,
   tables: {
     user: "dim_user",
     log: "fact_operate_log",
@@ -810,11 +838,14 @@ function compute() {
     const map = new Map();
     for (const row of business) {
       const name = String(row["往来单位"] || "未指定");
-      map.set(name, (map.get(name) || 0) + (Number(row["金额"]) || 0));
+      const item = map.get(name) || { amount: 0, count: 0 };
+      item.amount += Number(row["金额"]) || 0;
+      item.count += 1;
+      map.set(name, item);
     }
     return [...map.entries()]
-      .map(([label, amount]) => ({ label, count: Math.round(amount) }))
-      .sort((a, b) => b.count - a.count)
+      .map(([label, v]) => ({ label, amount: Math.round(v.amount), count: v.count }))
+      .sort((a, b) => b.amount - a.amount)
       .slice(0, 6);
   })();
 
@@ -841,12 +872,39 @@ function compute() {
     const map = new Map();
     for (const row of orgMonth) {
       if (month && row.month !== month) continue;
-      map.set(row.org, (map.get(row.org) || 0) + row.amount);
+      const item = map.get(row.org) || { amount: 0, count: 0 };
+      item.amount += row.amount;
+      item.count += row.count;
+      map.set(row.org, item);
     }
     return [...map.entries()]
-      .map(([label, amount]) => ({ label, count: Math.round(amount) }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 6);
+      .map(([label, v]) => ({ label, amount: Math.round(v.amount), count: v.count }))
+      .sort((a, b) => b.amount - a.amount);
+  })();
+
+  const activeOrgs = new Set(orgMonth.map((row) => row.org)).size;
+  const activeDays = new Set(
+    business
+      .map((row) => {
+        const t = Number(row["业务日期"]);
+        return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : "";
+      })
+      .filter(Boolean)
+  ).size;
+
+  const yoy = (() => {
+    if (salesMonth.length < 13) return null;
+    const latest = salesMonth[salesMonth.length - 1];
+    const prev = salesMonth[salesMonth.length - 13];
+    if (!prev || !prev.count) return null;
+    return (latest.count - prev.count) / prev.count;
+  })();
+  const mom = (() => {
+    if (salesMonth.length < 2) return null;
+    const latest = salesMonth[salesMonth.length - 1];
+    const prev = salesMonth[salesMonth.length - 2];
+    if (!prev || !prev.count) return null;
+    return (latest.count - prev.count) / prev.count;
   })();
 
   const drillMonth = state.drill && state.drill.month;
@@ -857,11 +915,14 @@ function compute() {
     for (const row of rows) {
       if (String(row["月份"]) !== drillMonth) continue;
       const name = String(row["客户"] || "未指定");
-      map.set(name, (map.get(name) || 0) + (Number(row["金额"]) || 0));
+      const item = map.get(name) || { amount: 0, count: 0 };
+      item.amount += Number(row["金额"]) || 0;
+      item.count += Number(row["单量"]) || 0;
+      map.set(name, item);
     }
     return [...map.entries()]
-      .map(([label, amount]) => ({ label, count: Math.round(amount) }))
-      .sort((a, b) => b.count - a.count)
+      .map(([label, v]) => ({ label, amount: Math.round(v.amount), count: v.count }))
+      .sort((a, b) => b.amount - a.amount)
       .slice(0, 8);
   })();
 
@@ -876,6 +937,10 @@ function compute() {
     drillMonth,
     drillCustomers,
     customerCount: new Set((state.salesCustomer || []).map((r) => String(r["客户"] || ""))).size,
+    activeOrgs,
+    activeDays,
+    yoy,
+    mom,
     thisMonth,
     docTypes,
     docStatus,
@@ -1056,6 +1121,93 @@ function columnChart(items, dataKey, clickable = false) {
     .join("")}</div>`;
 }
 
+function metricValue(row, showMoney) {
+  return showMoney ? row.amount ?? 0 : row.count ?? 0;
+}
+
+function metricText(value, showMoney) {
+  return showMoney ? money(value) : fmt(value);
+}
+
+function metricBars(items, showMoney, emptyText) {
+  if (!items.length) return `<div class="empty">${emptyText}</div>`;
+  const values = items.map((i) => metricValue(i, showMoney));
+  const max = Math.max(...values, 1);
+  return `<div class="bars">${items
+    .map(
+      (item, index) => `<div class="bar-row">
+        <span class="bar-label" title="${esc(item.label)}">${esc(item.label)}</span>
+        <div class="bar-track"><i style="width:${Math.max(3, (metricValue(item, showMoney) / max) * 100)}%;animation-delay:${index * 35}ms"></i></div>
+        <span class="bar-value">${metricText(metricValue(item, showMoney), showMoney)}</span>
+      </div>`
+    )
+    .join("")}</div>`;
+}
+
+function healthScore(m) {
+  let score = 100;
+  score -= (1 - m.auditedRate) * 35;
+  score -= Math.min(m.negStock, 12) * 1.6;
+  score -= Math.min(m.closeBlocked, 10) * 4;
+  if (m.users) score -= (m.disabled / m.users) * 12;
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+
+function heroHtml(m, c) {
+  const score = healthScore(m);
+  const tone = score >= 85 ? "good" : score >= 70 ? "warn" : "bad";
+  const ring = 2 * Math.PI * 46;
+  const pct = score / 100;
+  const spark = m.salesMonth.slice(-12).map((r) => r.count);
+
+  return `<div class="hero-card">
+    <div class="hero-ring tone-${tone}">
+      <svg viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="46" class="ring-bg"></circle>
+        <circle cx="60" cy="60" r="46" class="ring-value" stroke-dasharray="${(ring * pct).toFixed(1)} ${ring.toFixed(1)}"></circle>
+      </svg>
+      <div class="ring-center">
+        <strong data-count="${score}">${score}</strong>
+        <span>${t.healthScore || "运营指数"}</span>
+      </div>
+    </div>
+    <div class="hero-main">
+      <div class="hero-title-row">
+        <h2>${t.biz}</h2>
+        <span class="hero-badge tone-${tone}">${tone === "good" ? "HEALTHY" : tone === "warn" ? "ATTENTION" : "RISK"}</span>
+      </div>
+      <div class="hero-sub">${t.docs} ${fmt(m.docs)} · ${t.monthDocs} ${fmt(m.thisMonth)} · ${t.latestMonth} ${m.latestSales.label || "-"}</div>
+      <div class="hero-spark">${sparkline(spark)}</div>
+      <div class="hero-chips">
+        <span class="chip-mini">${t.auditedRate} <b>${Math.round(m.auditedRate * 100)}%</b></span>
+        <span class="chip-mini">${t.avgAudit} <b>${m.avgAuditHours.toFixed(1)}h</b></span>
+        <span class="chip-mini ${m.negStock ? "bad" : "good"}">${t.negStock} <b>${fmt(m.negStock)}</b></span>
+        <span class="chip-mini ${m.closeBlocked ? "bad" : "good"}">${t.closeBlocked} <b>${fmt(m.closeBlocked)}</b></span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function sparkline(values) {
+  if (!values.length) return "";
+  const w = 360;
+  const h = 54;
+  const pad = 3;
+  const max = Math.max(...values, 1);
+  const min = Math.min(...values, 0);
+  const span = max - min || 1;
+  const pts = values.map((v, i) => [
+    pad + (i * (w - pad * 2)) / Math.max(1, values.length - 1),
+    h - pad - ((v - min) / span) * (h - pad * 2),
+  ]);
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+  const area = `${line} L ${w - pad} ${h} L ${pad} ${h} Z`;
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="sparkline">
+    <path d="${area}" class="spark-area"></path>
+    <path d="${line}" class="spark-line"></path>
+  </svg>`;
+}
+
 function panel(title, body, extraClass = "") {
   return `<section class="panel ${extraClass}">
     <header class="panel-head"><h2>${esc(title)}</h2></header>
@@ -1127,18 +1279,22 @@ function cockpitHtml() {
 
     ${sections.biz ? `<section class="kpi-strip">
       ${kpiCard(t.docs, fmt(m.docs), t.docsUnit, `${t.monthDocs} ${fmt(m.thisMonth)}`)}
-      ${kpiCard(t.saleAmt, money(m.saleAmt), "", `${fmt(m.countByType["销售订单"] || 0)} ${t.docsUnit}`)}
-      ${kpiCard(t.purAmt, money(m.purAmt), "", `${fmt(m.countByType["采购订单"] || 0)} ${t.docsUnit}`)}
+      ${kpiCard(t.salesDocs, fmt(m.countByType["销售订单"] || 0), t.docsUnit, t.cumulative)}
+      ${kpiCard(t.purchaseDocs, fmt(m.countByType["采购订单"] || 0), t.docsUnit, t.cumulative)}
       ${kpiCard(t.avgAudit, m.avgAuditHours.toFixed(1), "h", `${Math.round(m.auditedRate * 100)}% ${t.auditedRate}`)}
       ${kpiCard(t.stockItems, fmt(m.stockItems), "个", `${t.warehouses} ${fmt(m.warehouses)}`)}
       ${kpiCard(t.negStock, fmt(m.negStock), "项")}
     </section>` : ""}
 
-    ${sections.analytics ? `<section class="kpi-strip">
-      ${kpiCard(t.saleAmt + " · " + t.cumulative, money(m.salesTotal), "", `${m.salesMonth.length} ${t.months}`)}
-      ${kpiCard(t.purAmt + " · " + t.cumulative, money(m.purchaseTotal), "", `${m.purchaseMonth.length} ${t.months}`)}
-      ${kpiCard(t.latestMonth, money(m.latestSales.amount), "", `${m.latestSales.label} · ${fmt(m.latestSales.count)} ${t.docsUnit}`)}
+    ${sections.analytics ? `<section class="hero">
+      ${heroHtml(m, c)}
+    </section>
+
+    <section class="kpi-strip">
+      ${kpiCard(t.salesDocs + " · " + t.cumulative, fmt(m.salesMonth.reduce((s, r) => s + r.count, 0)), t.docsUnit, `${m.salesMonth.length} ${t.months}`)}
+      ${kpiCard(t.latestMonth, fmt(m.latestSales.count), t.docsUnit, `${m.latestSales.label}${m.yoy != null ? ` · ${t.yoy} ${(m.yoy * 100).toFixed(1)}%` : ""}`)}
       ${kpiCard(t.customers, fmt(m.customerCount), "", "")}
+      ${kpiCard(t.activeOrgs, fmt(m.activeOrgs), "个", `${t.activeDays} ${fmt(m.activeDays)}`)}
     </section>
 
     <section class="grid">
@@ -1149,12 +1305,12 @@ function cockpitHtml() {
             <strong>${esc(m.drillMonth)}</strong>
             <button class="back-btn" data-back="1">${t.back}</button>
           </div>
-          ${panel(`${m.drillMonth} · ${t.drillCustomers}`, clickableBars(m.drillCustomers, t.empty, "sales"), "span-2")}
+          ${panel(`${m.drillMonth} · ${t.drillCustomers}`, metricBars(m.drillCustomers, c.showMoney, t.empty), "span-2")}
           ${panel(t.mix, bars(m.docTypes, t.empty), "span-1")}
           ${panel(t.audit, auditHtml(m), "span-1")}`
-        : `${panel(t.salesTrend, columnChart(m.salesMonth.map((r) => ({ label: r.label, count: r.amount })), "sales", true), "span-2")}
-          ${panel(t.purchaseTrend, columnChart(m.purchaseMonth.map((r) => ({ label: r.label, count: r.amount })), "purchase"), "span-2")}
-          ${panel(t.orgSplit, moneyBars(m.latestOrg, t.empty), "span-1")}
+        : `${panel(t.salesTrend, columnChart(m.salesMonth.map((r) => ({ label: r.label, count: c.showMoney ? r.amount : r.count })), "sales", true), "span-2")}
+          ${panel(t.purchaseTrend, columnChart(m.purchaseMonth.map((r) => ({ label: r.label, count: c.showMoney ? r.amount : r.count })), "purchase"), "span-2")}
+          ${panel(t.orgSplit, metricBars(m.latestOrg, c.showMoney, t.empty), "span-1")}
           ${panel(t.mix, bars(m.docTypes, t.empty), "span-1")}`}
     </section>` : ""}
 
@@ -1178,6 +1334,22 @@ function cockpitHtml() {
     </section>
     ${state.error ? `<div class="error">${esc(state.error)}</div>` : ""}
   </div>`;
+}
+
+function animateCounts() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  app.querySelectorAll("[data-count]").forEach((el) => {
+    const target = Number(el.getAttribute("data-count")) || 0;
+    const start = performance.now();
+    const duration = 900;
+    const tick = (now) => {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = String(Math.round(target * eased));
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
 }
 
 function renderCockpit() {
@@ -1207,6 +1379,7 @@ function renderCockpit() {
       renderCockpit();
     });
   });
+  animateCounts();
   if (sdkReady) dash.setRendered().catch(() => {});
 }
 
@@ -1226,6 +1399,7 @@ function renderConfig() {
       <h2>${t.config}</h2>
       <label>${t.title}<input id="cfg-title" value="${esc(c.title)}" /></label>
       <label>${t.accent}<input id="cfg-accent" type="color" value="${esc(c.accent)}" /></label>
+      <label class="check"><input type="checkbox" id="cfg-money" ${c.showMoney ? "checked" : ""}/> ${t.showMoney}</label>
 
       <h3>${t.tables}</h3>
       <label>${t.userTable}<select id="cfg-table-user">${tableOptions(c.tables.user)}</select></label>
@@ -1279,6 +1453,7 @@ async function saveConfig() {
       ...(state.config.customConfig || {}),
       title: document.getElementById("cfg-title").value,
       accent: document.getElementById("cfg-accent").value,
+      showMoney: document.getElementById("cfg-money").checked,
       tables: {
         user: document.getElementById("cfg-table-user").value,
         log: document.getElementById("cfg-table-log").value,
@@ -1322,6 +1497,7 @@ function applyTheme() {
 }
 
 function render() {
+  document.body.classList.toggle("fullscreen", sdkReady && state.mode === "FullScreen");
   if (state.mode === "Config" || state.mode === "Create") renderConfig();
   else renderCockpit();
 }
