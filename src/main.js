@@ -128,6 +128,10 @@ const I18N = {
     outstock: "销售出库",
     receivable: "应收单",
     weekday: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
+    viewOverview: "概览",
+    viewBusiness: "经营",
+    viewEfficiency: "效率",
+    viewResources: "资源",
   },
   ja: {
     config: "プラグイン設定",
@@ -239,6 +243,10 @@ const I18N = {
     outstock: "出庫",
     receivable: "売掛",
     weekday: ["月", "火", "水", "木", "金", "土", "日"],
+    viewOverview: "概要",
+    viewBusiness: "経営",
+    viewEfficiency: "効率",
+    viewResources: "リソース",
   },
   en: {
     config: "Plugin settings",
@@ -350,6 +358,10 @@ const I18N = {
     outstock: "Deliveries",
     receivable: "Receivables",
     weekday: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    viewOverview: "Overview",
+    viewBusiness: "Business",
+    viewEfficiency: "Efficiency",
+    viewResources: "Resources",
   },
 };
 
@@ -406,6 +418,7 @@ const DEFAULTS = {
 
 const state = {
   mode: sdkReady ? dash.state : "View",
+  view: "overview",
   config: { dataConditions: [], customConfig: {} },
   theme: null,
   data: null,
@@ -1196,7 +1209,7 @@ function clickableBars(items, emptyText, dataKey) {
 function columnChart(items, dataKey, clickable = false) {
   if (!items.length) return `<div class="empty">${t.empty}</div>`;
   const max = Math.max(...items.map((i) => i.count), 1);
-  const step = Math.max(1, Math.ceil(items.length / 8));
+  const step = Math.max(1, Math.ceil(items.length / 5));
   return `<div class="cols">${items
     .map(
       (item, index) => `<div class="col ${clickable ? "clickable" : ""}" ${clickable ? `data-drill="${esc(item.label)}" data-kind="${esc(dataKey)}"` : ""} title="${esc(item.label)} · ${money(item.count)}">
@@ -1471,11 +1484,105 @@ function mvpHtml(items) {
     .join("")}</ol>`;
 }
 
+const VIEWS = ["overview", "business", "efficiency", "resources"];
+
+function viewTabs(current) {
+  const labels = {
+    overview: t.viewOverview,
+    business: t.viewBusiness,
+    efficiency: t.viewEfficiency,
+    resources: t.viewResources,
+  };
+  return `<nav class="view-tabs">${VIEWS.map(
+    (v) => `<button class="view-tab ${v === current ? "active" : ""}" data-view="${v}">${labels[v]}</button>`
+  ).join("")}</nav>`;
+}
+
 function cockpitHtml() {
   const c = cfg();
   const m = compute();
   const sections = c.sections;
+  const view = VIEWS.includes(state.view) ? state.view : "overview";
   const avgCost = m.avgCost >= 1000 ? `${(m.avgCost / 1000).toFixed(1)}s` : `${Math.round(m.avgCost)}ms`;
+
+  const businessKpis = `<section class="kpi-strip">
+    ${kpiCard(t.docs, fmt(m.docs), t.docsUnit, `${t.monthDocs} ${fmt(m.thisMonth)}`)}
+    ${kpiCard(t.salesDocs, fmt(m.countByType["销售订单"] || 0), t.docsUnit, t.cumulative)}
+    ${kpiCard(t.purchaseDocs, fmt(m.countByType["采购订单"] || 0), t.docsUnit, t.cumulative)}
+    ${kpiCard(t.avgAudit, m.avgAuditHours.toFixed(1), "h", `${Math.round(m.auditedRate * 100)}% ${t.auditedRate}`)}
+    ${kpiCard(t.customers, fmt(m.customerCount), "", "")}
+    ${kpiCard(t.activeOrgs, fmt(m.activeOrgs), "个", `${t.activeDays} ${fmt(m.activeDays)}`)}
+  </section>`;
+
+  const opsKpis = `<section class="kpi-strip">
+    ${kpiCard(t.users, fmt(m.users), "人", `${t.normal} ${fmt(m.active)} / ${t.disabled} ${fmt(m.disabled)}`)}
+    ${kpiCard(t.disabledUsers, fmt(m.disabled), "个")}
+    ${kpiCard(t.schedules, fmt(m.schedules), "个")}
+    ${kpiCard(t.closeBlocked, fmt(m.closeBlocked), "项")}
+    ${kpiCard(t.ops7d, fmt(m.recentLogs), "次")}
+    ${kpiCard(t.avgCost, avgCost, "", `${fmt(m.logs)} logs`)}
+  </section>`;
+
+  const stockKpis = `<section class="kpi-strip">
+    ${kpiCard(t.stockItems, fmt(m.stockItems), "个", `${t.warehouses} ${fmt(m.warehouses)}`)}
+    ${kpiCard(t.negStock, fmt(m.negStock), "项")}
+    ${kpiCard(t.schedules, fmt(m.schedules), "个")}
+    ${kpiCard(t.users, fmt(m.users), "人", `${t.normal} ${fmt(m.active)}`)}
+  </section>`;
+
+  const overview = `
+    ${sections.analytics ? `<section class="hero">${heroHtml(m, c)}</section>` : ""}
+    ${businessKpis}
+    <section class="grid">
+      ${panel(t.salesTrend, columnChart(m.salesMonth.map((r) => ({ label: r.label, count: c.showMoney ? r.amount : r.count })), "sales", true), "span-2")}
+      ${panel(t.mix, bars(m.docTypes, t.empty), "span-1")}
+      ${panel(t.closeProgress, closeProgress(m.closeModules), "span-2")}
+      ${panel(t.audit, auditHtml(m), "span-1")}
+    </section>`;
+
+  const business = `
+    ${businessKpis}
+    <section class="grid">
+      ${m.drillMonth
+        ? `<div class="span-2 drill-bar">
+            <span class="crumb" data-back="1">${t.allMonths}</span>
+            <span class="crumb-sep">/</span>
+            <strong>${esc(m.drillMonth)}</strong>
+            <button class="back-btn" data-back="1">${t.back}</button>
+          </div>
+          ${panel(`${m.drillMonth} · ${t.drillCustomers}`, metricBars(m.drillCustomers, c.showMoney, t.empty), "span-2")}`
+        : `${panel(t.salesTrend + " · " + t.volume, columnChart(m.salesMonth.map((r) => ({ label: r.label, count: r.count })), "sales", true), "span-2")}
+          ${panel(t.orgSplit, metricBars(m.latestOrg, c.showMoney, t.empty), "span-1")}
+          ${panel(t.purchaseTrend + " · " + t.volume, columnChart(m.purchaseMonth.map((r) => ({ label: r.label, count: r.count })), "purchase"), "span-1")}
+          ${panel(t.heat, heatmap(m.heatRows), "span-1")}
+          ${panel(t.funnel, sankey(m.funnel), "span-1")}`}
+      ${panel(t.region, chinaMap(m.regionRows), "span-3")}
+    </section>`;
+
+  const efficiency = `
+    ${opsKpis}
+    <section class="grid">
+      ${panel(t.trend, areaChart(m.trend), "span-2")}
+      ${panel(t.topOps, bars(m.topOps, t.empty), "span-1")}
+      ${panel(t.subsystems, bars(m.subsystems, t.empty), "span-1")}
+      ${panel(t.approval, approvalHtml(m), "span-1")}
+      ${panel(t.mvp, mvpHtml(m.mvps), "span-1")}
+      ${panel(t.applicant, bars(m.applicants.slice(0, 5), t.empty), "span-1")}
+      ${panel(t.dept, bars(m.depts.slice(0, 5), t.empty), "span-1")}
+      ${panel(t.year, bars(m.years, t.empty), "span-1")}
+      ${panel(t.system, bars(m.systems.slice(0, 5), t.empty), "span-1")}
+    </section>`;
+
+  const resources = `
+    ${stockKpis}
+    <section class="grid">
+      ${panel(t.stock, bars(m.warehouseDist.slice(0, 5), t.empty), "span-1")}
+      ${panel(t.topQty, bars(m.topQty.slice(0, 5), t.empty), "span-1")}
+      ${panel(t.userStatus, donut(m.active, m.disabled), "span-1")}
+      ${panel(t.partner, metricBars(m.topPartners.slice(0, 5), c.showMoney, t.empty), "span-1")}
+    </section>`;
+
+  const body = { overview, business, efficiency, resources }[view];
 
   return `<div class="cockpit">
     <header class="cockpit-head">
@@ -1489,77 +1596,8 @@ function cockpitHtml() {
         <button class="icon-btn" id="refresh-btn" title="${t.refresh}">⟳</button>
       </div>
     </header>
-
-    ${sections.kpi ? `<section class="kpi-strip">
-      ${kpiCard(t.users, fmt(m.users), "人", `${t.normal} ${fmt(m.active)} / ${t.disabled} ${fmt(m.disabled)}`)}
-      ${kpiCard(t.disabledUsers, fmt(m.disabled), "个")}
-      ${kpiCard(t.schedules, fmt(m.schedules), "个")}
-      ${kpiCard(t.closeBlocked, fmt(m.closeBlocked), "项")}
-      ${kpiCard(t.ops7d, fmt(m.recentLogs), "次")}
-      ${kpiCard(t.avgCost, avgCost, "", `${fmt(m.logs)} logs`)}
-    </section>` : ""}
-
-    ${sections.biz ? `<section class="kpi-strip">
-      ${kpiCard(t.docs, fmt(m.docs), t.docsUnit, `${t.monthDocs} ${fmt(m.thisMonth)}`)}
-      ${kpiCard(t.salesDocs, fmt(m.countByType["销售订单"] || 0), t.docsUnit, t.cumulative)}
-      ${kpiCard(t.purchaseDocs, fmt(m.countByType["采购订单"] || 0), t.docsUnit, t.cumulative)}
-      ${kpiCard(t.avgAudit, m.avgAuditHours.toFixed(1), "h", `${Math.round(m.auditedRate * 100)}% ${t.auditedRate}`)}
-      ${kpiCard(t.stockItems, fmt(m.stockItems), "个", `${t.warehouses} ${fmt(m.warehouses)}`)}
-      ${kpiCard(t.negStock, fmt(m.negStock), "项")}
-    </section>` : ""}
-
-    ${sections.analytics ? `<section class="hero">
-      ${heroHtml(m, c)}
-    </section>
-
-    <section class="kpi-strip">
-      ${kpiCard(t.salesDocs + " · " + t.cumulative, fmt(m.salesMonth.reduce((s, r) => s + r.count, 0)), t.docsUnit, `${m.salesMonth.length} ${t.months}`)}
-      ${kpiCard(t.latestMonth, fmt(m.latestSales.count), t.docsUnit, `${m.latestSales.label}${m.yoy != null ? ` · ${t.yoy} ${(m.yoy * 100).toFixed(1)}%` : ""}`)}
-      ${kpiCard(t.customers, fmt(m.customerCount), "", "")}
-      ${kpiCard(t.activeOrgs, fmt(m.activeOrgs), "个", `${t.activeDays} ${fmt(m.activeDays)}`)}
-    </section>
-
-    <section class="grid">
-      ${m.drillMonth
-        ? `<div class="span-2 drill-bar">
-            <span class="crumb" data-back="1">${t.allMonths}</span>
-            <span class="crumb-sep">/</span>
-            <strong>${esc(m.drillMonth)}</strong>
-            <button class="back-btn" data-back="1">${t.back}</button>
-          </div>
-          ${panel(`${m.drillMonth} · ${t.drillCustomers}`, metricBars(m.drillCustomers, c.showMoney, t.empty), "span-2")}
-          ${panel(t.mix, bars(m.docTypes, t.empty), "span-1")}
-          ${panel(t.audit, auditHtml(m), "span-1")}`
-        : `${panel(t.salesTrend, columnChart(m.salesMonth.map((r) => ({ label: r.label, count: c.showMoney ? r.amount : r.count })), "sales", true), "span-2")}
-          ${panel(t.purchaseTrend, columnChart(m.purchaseMonth.map((r) => ({ label: r.label, count: c.showMoney ? r.amount : r.count })), "purchase"), "span-2")}
-          ${panel(t.orgSplit, metricBars(m.latestOrg, c.showMoney, t.empty), "span-1")}
-          ${panel(t.mix, bars(m.docTypes, t.empty), "span-1")}`}
-    </section>` : ""}
-
-    <section class="grid">
-      ${sections.region ? panel(t.region, chinaMap(m.regionRows), "span-2") : ""}
-      ${sections.heat ? panel(t.heat, heatmap(m.heatRows), "span-1") : ""}
-      ${sections.funnel ? panel(t.funnel, sankey(m.funnel), "span-1") : ""}
-    </section>
-
-    <section class="grid">
-      ${sections.biz ? panel(t.biz, areaChart(m.dailyDocs), "span-2") : ""}
-      ${sections.user ? panel(t.userStatus, donut(m.active, m.disabled), "span-1") : ""}
-      ${sections.ops ? panel(t.topOps, bars(m.topOps, t.empty), "span-1") : ""}
-      ${sections.sub ? panel(t.subsystems, bars(m.subsystems, t.empty), "span-1") : ""}
-      ${sections.trend ? panel(t.trend, areaChart(m.trend), "span-1") : ""}
-      ${sections.close ? panel(t.closeProgress, closeProgress(m.closeModules), "span-2") : ""}
-      ${sections.org ? panel(t.org, bars(groupCount(state.data.business || [], "组织"), t.empty), "span-1") : ""}
-      ${sections.partner ? panel(t.partner, moneyBars(m.topPartners, t.empty), "span-1") : ""}
-      ${sections.stock ? panel(t.stock, bars(m.warehouseDist, t.empty), "span-1") : ""}
-      ${sections.stock ? panel(t.topQty, bars(m.topQty, t.empty), "span-1") : ""}
-      ${sections.approval ? panel(t.approval, approvalHtml(m), "span-1") : ""}
-      ${sections.mvp ? panel(t.mvp, mvpHtml(m.mvps), "span-1") : ""}
-      ${sections.applicant ? panel(t.applicant, bars(m.applicants, t.empty), "span-1") : ""}
-      ${sections.dept ? panel(t.dept, bars(m.depts, t.empty), "span-1") : ""}
-      ${sections.year ? panel(t.year, bars(m.years, t.empty), "span-1") : ""}
-      ${sections.system ? panel(t.system, bars(m.systems, t.empty), "span-1") : ""}
-    </section>
+    ${viewTabs(view)}
+    ${body}
     ${state.error ? `<div class="error">${esc(state.error)}</div>` : ""}
   </div>`;
 }
@@ -1598,6 +1636,13 @@ function renderCockpit() {
         el.classList.add("loading");
         await loadSalesCustomers();
       }
+      renderCockpit();
+    });
+  });
+  app.querySelectorAll("[data-view]").forEach((el) => {
+    el.addEventListener("click", () => {
+      state.view = el.getAttribute("data-view");
+      state.drill = null;
       renderCockpit();
     });
   });
