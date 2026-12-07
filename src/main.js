@@ -98,6 +98,19 @@ const I18N = {
     topQty: "库存 Top",
     statusLabel: "单据状态",
     docsUnit: "张",
+    analytics: "经营分析",
+    salesTrend: "销售趋势（点击钻取）",
+    purchaseTrend: "采购趋势",
+    orgSplit: "组织贡献",
+    drillCustomers: "客户构成",
+    drillSuppliers: "供应商构成",
+    back: "返回",
+    allMonths: "全部月份",
+    months: "个月",
+    customers: "客户数",
+    suppliers: "供应商数",
+    cumulative: "累计",
+    latestMonth: "最新月",
   },
   ja: {
     config: "プラグイン設定",
@@ -180,6 +193,19 @@ const I18N = {
     topQty: "在庫 Top",
     statusLabel: "伝票状態",
     docsUnit: "枚",
+    analytics: "経営分析",
+    salesTrend: "売上推移（クリックでドリル）",
+    purchaseTrend: "仕入推移",
+    orgSplit: "組織別",
+    drillCustomers: "顧客構成",
+    drillSuppliers: "仕入先構成",
+    back: "戻る",
+    allMonths: "全期間",
+    months: "ヶ月",
+    customers: "顧客数",
+    suppliers: "仕入先数",
+    cumulative: "累計",
+    latestMonth: "最新月",
   },
   en: {
     config: "Plugin settings",
@@ -262,6 +288,19 @@ const I18N = {
     topQty: "Top quantities",
     statusLabel: "Doc status",
     docsUnit: "docs",
+    analytics: "Business analytics",
+    salesTrend: "Sales trend (click to drill)",
+    purchaseTrend: "Purchase trend",
+    orgSplit: "By organization",
+    drillCustomers: "Customer mix",
+    drillSuppliers: "Supplier mix",
+    back: "Back",
+    allMonths: "All months",
+    months: "months",
+    customers: "Customers",
+    suppliers: "Suppliers",
+    cumulative: "Cumulative",
+    latestMonth: "Latest month",
   },
 };
 
@@ -279,9 +318,15 @@ const DEFAULTS = {
     process: "ERP优化记录",
     business: "fact_business",
     inventory: "fact_inventory",
+    salesMonth: "agg_sales_month",
+    salesCustomer: "agg_sales_customer",
+    purchaseMonth: "agg_purchase_month",
+    purchaseSupplier: "agg_purchase_supplier",
+    orgMonth: "agg_org_month",
   },
   sections: {
     kpi: true,
+    analytics: true,
     biz: true,
     mix: true,
     org: true,
@@ -401,6 +446,42 @@ const DEMO = {
     仓库: ["成品仓", "原材料仓", "半成品仓"][i % 3],
     数量: i % 37 === 0 ? -12 : ((i * 53) % 900) + 10,
   })),
+  salesMonth: Array.from({ length: 24 }, (_, i) => {
+    const d = new Date();
+    d.setMonth(d.getMonth() - (23 - i));
+    return { 月份: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, 金额: 800000 + ((i * 731) % 900) * 1000, 单量: 120 + ((i * 37) % 200) };
+  }),
+  purchaseMonth: Array.from({ length: 24 }, (_, i) => {
+    const d = new Date();
+    d.setMonth(d.getMonth() - (23 - i));
+    return { 月份: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, 金额: 600000 + ((i * 519) % 800) * 1000, 单量: 90 + ((i * 29) % 180) };
+  }),
+  salesCustomer: (() => {
+    const names = ["通用净水科技", "浙江美硕新材", "广东盈科电子", "华东供应链", "南方电气", "北辰实业"];
+    const rows = [];
+    for (let m = 0; m < 24; m++) {
+      const d = new Date();
+      d.setMonth(d.getMonth() - (23 - m));
+      const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      names.forEach((name, i) => {
+        rows.push({ 月份: month, 客户: name, 金额: 50000 + ((m * 37 + i * 91) % 400) * 1000, 单量: 3 + ((m + i) % 12) });
+      });
+    }
+    return rows;
+  })(),
+  orgMonth: (() => {
+    const orgs = ["新能源事业部", "电磁阀事业部", "集团本部"];
+    const rows = [];
+    for (let m = 0; m < 24; m++) {
+      const d = new Date();
+      d.setMonth(d.getMonth() - (23 - m));
+      const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      orgs.forEach((org, i) => {
+        rows.push({ 月份: month, 组织: org, 金额: 200000 + ((m * 53 + i * 137) % 500) * 1000, 单量: 30 + ((m + i * 5) % 90) });
+      });
+    }
+    return rows;
+  })(),
 };
 
 function cfg() {
@@ -517,14 +598,28 @@ async function readTableByName(name) {
   return rows;
 }
 
+async function loadSalesCustomers() {
+  try {
+    if (!sdkReady) {
+      state.salesCustomer = DEMO.salesCustomer;
+      return;
+    }
+    state.salesCustomer = await readTableByName(cfg().tables.salesCustomer);
+  } catch (error) {
+    state.error = String(error && error.message ? error.message : error);
+    state.salesCustomer = [];
+  }
+}
+
 async function loadData() {
   const c = cfg();
   state.loading = true;
   try {
     if (!sdkReady) {
       state.data = DEMO;
+      state.salesCustomer = DEMO.salesCustomer;
     } else {
-      const [users, logs, close, schedules, process, business, inventory] = await Promise.all([
+      const [users, logs, close, schedules, process, business, inventory, salesMonth, purchaseMonth, orgMonth] = await Promise.all([
         readTableByName(c.tables.user),
         readTableByName(c.tables.log),
         readTableByName(c.tables.close),
@@ -532,8 +627,11 @@ async function loadData() {
         readTableByName(c.tables.process),
         readTableByName(c.tables.business),
         readTableByName(c.tables.inventory),
+        readTableByName(c.tables.salesMonth),
+        readTableByName(c.tables.purchaseMonth),
+        readTableByName(c.tables.orgMonth),
       ]);
-      state.data = { users, logs, close, schedules, process, business, inventory };
+      state.data = { users, logs, close, schedules, process, business, inventory, salesMonth, purchaseMonth, orgMonth };
     }
     state.updatedAt = new Date();
     state.error = "";
@@ -720,8 +818,64 @@ function compute() {
       .slice(0, 6);
   })();
 
+  const salesMonth = (d.salesMonth || [])
+    .map((row) => ({ label: String(row["月份"] || ""), amount: Number(row["金额"]) || 0, count: Number(row["单量"]) || 0 }))
+    .filter((row) => row.label)
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const purchaseMonth = (d.purchaseMonth || [])
+    .map((row) => ({ label: String(row["月份"] || ""), amount: Number(row["金额"]) || 0, count: Number(row["单量"]) || 0 }))
+    .filter((row) => row.label)
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const orgMonth = (d.orgMonth || []).map((row) => ({
+    month: String(row["月份"] || ""),
+    org: String(row["组织"] || "-"),
+    amount: Number(row["金额"]) || 0,
+    count: Number(row["单量"]) || 0,
+  }));
+
+  const salesTotal = salesMonth.reduce((sum, row) => sum + row.amount, 0);
+  const purchaseTotal = purchaseMonth.reduce((sum, row) => sum + row.amount, 0);
+  const latestSales = salesMonth[salesMonth.length - 1] || { label: "-", amount: 0, count: 0 };
+  const latestOrg = (() => {
+    const month = salesMonth[salesMonth.length - 1]?.label;
+    const map = new Map();
+    for (const row of orgMonth) {
+      if (month && row.month !== month) continue;
+      map.set(row.org, (map.get(row.org) || 0) + row.amount);
+    }
+    return [...map.entries()]
+      .map(([label, amount]) => ({ label, count: Math.round(amount) }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+  })();
+
+  const drillMonth = state.drill && state.drill.month;
+  const drillCustomers = (() => {
+    const rows = state.salesCustomer || [];
+    if (!drillMonth) return [];
+    const map = new Map();
+    for (const row of rows) {
+      if (String(row["月份"]) !== drillMonth) continue;
+      const name = String(row["客户"] || "未指定");
+      map.set(name, (map.get(name) || 0) + (Number(row["金额"]) || 0));
+    }
+    return [...map.entries()]
+      .map(([label, amount]) => ({ label, count: Math.round(amount) }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+  })();
+
   return {
     docs: business.length,
+    salesMonth,
+    purchaseMonth,
+    salesTotal,
+    purchaseTotal,
+    latestSales,
+    latestOrg,
+    drillMonth,
+    drillCustomers,
+    customerCount: new Set((state.salesCustomer || []).map((r) => String(r["客户"] || ""))).size,
     thisMonth,
     docTypes,
     docStatus,
@@ -874,6 +1028,34 @@ function closeProgress(modules) {
     .join("")}</div>`;
 }
 
+function clickableBars(items, emptyText, dataKey) {
+  if (!items.length) return `<div class="empty">${emptyText}</div>`;
+  const max = Math.max(...items.map((i) => i.count), 1);
+  return `<div class="bars">${items
+    .map(
+      (item, index) => `<div class="bar-row clickable" data-drill="${esc(item.label)}" data-kind="${esc(dataKey)}">
+        <span class="bar-label" title="${esc(item.label)}">${esc(item.label)}</span>
+        <div class="bar-track"><i style="width:${Math.max(3, (item.count / max) * 100)}%;animation-delay:${index * 30}ms"></i></div>
+        <span class="bar-value">${money(item.count)}</span>
+      </div>`
+    )
+    .join("")}</div>`;
+}
+
+function columnChart(items, dataKey, clickable = false) {
+  if (!items.length) return `<div class="empty">${t.empty}</div>`;
+  const max = Math.max(...items.map((i) => i.count), 1);
+  const step = Math.max(1, Math.ceil(items.length / 8));
+  return `<div class="cols">${items
+    .map(
+      (item, index) => `<div class="col ${clickable ? "clickable" : ""}" ${clickable ? `data-drill="${esc(item.label)}" data-kind="${esc(dataKey)}"` : ""} title="${esc(item.label)} · ${money(item.count)}">
+        <div class="col-bar-wrap"><i class="col-bar" style="height:${Math.max(2, (item.count / max) * 100)}%;animation-delay:${index * 18}ms"></i></div>
+        <span class="col-label">${index % step === 0 || index === items.length - 1 ? esc(item.label.slice(2)) : ""}</span>
+      </div>`
+    )
+    .join("")}</div>`;
+}
+
 function panel(title, body, extraClass = "") {
   return `<section class="panel ${extraClass}">
     <header class="panel-head"><h2>${esc(title)}</h2></header>
@@ -952,10 +1134,32 @@ function cockpitHtml() {
       ${kpiCard(t.negStock, fmt(m.negStock), "项")}
     </section>` : ""}
 
+    ${sections.analytics ? `<section class="kpi-strip">
+      ${kpiCard(t.saleAmt + " · " + t.cumulative, money(m.salesTotal), "", `${m.salesMonth.length} ${t.months}`)}
+      ${kpiCard(t.purAmt + " · " + t.cumulative, money(m.purchaseTotal), "", `${m.purchaseMonth.length} ${t.months}`)}
+      ${kpiCard(t.latestMonth, money(m.latestSales.amount), "", `${m.latestSales.label} · ${fmt(m.latestSales.count)} ${t.docsUnit}`)}
+      ${kpiCard(t.customers, fmt(m.customerCount), "", "")}
+    </section>
+
+    <section class="grid">
+      ${m.drillMonth
+        ? `<div class="span-2 drill-bar">
+            <span class="crumb" data-back="1">${t.allMonths}</span>
+            <span class="crumb-sep">/</span>
+            <strong>${esc(m.drillMonth)}</strong>
+            <button class="back-btn" data-back="1">${t.back}</button>
+          </div>
+          ${panel(`${m.drillMonth} · ${t.drillCustomers}`, clickableBars(m.drillCustomers, t.empty, "sales"), "span-2")}
+          ${panel(t.mix, bars(m.docTypes, t.empty), "span-1")}
+          ${panel(t.audit, auditHtml(m), "span-1")}`
+        : `${panel(t.salesTrend, columnChart(m.salesMonth.map((r) => ({ label: r.label, count: r.amount })), "sales", true), "span-2")}
+          ${panel(t.purchaseTrend, columnChart(m.purchaseMonth.map((r) => ({ label: r.label, count: r.amount })), "purchase"), "span-2")}
+          ${panel(t.orgSplit, moneyBars(m.latestOrg, t.empty), "span-1")}
+          ${panel(t.mix, bars(m.docTypes, t.empty), "span-1")}`}
+    </section>` : ""}
+
     <section class="grid">
       ${sections.biz ? panel(t.biz, areaChart(m.dailyDocs), "span-2") : ""}
-      ${sections.mix ? panel(t.mix, bars(m.docTypes, t.empty), "span-1") : ""}
-      ${sections.audit ? panel(t.audit, auditHtml(m), "span-1") : ""}
       ${sections.user ? panel(t.userStatus, donut(m.active, m.disabled), "span-1") : ""}
       ${sections.ops ? panel(t.topOps, bars(m.topOps, t.empty), "span-1") : ""}
       ${sections.sub ? panel(t.subsystems, bars(m.subsystems, t.empty), "span-1") : ""}
@@ -985,6 +1189,24 @@ function renderCockpit() {
       renderCockpit();
     });
   }
+  app.querySelectorAll("[data-drill]").forEach((el) => {
+    el.addEventListener("click", async () => {
+      const month = el.getAttribute("data-drill");
+      if (!month) return;
+      state.drill = { month };
+      if (!state.salesCustomer) {
+        el.classList.add("loading");
+        await loadSalesCustomers();
+      }
+      renderCockpit();
+    });
+  });
+  app.querySelectorAll("[data-back]").forEach((el) => {
+    el.addEventListener("click", () => {
+      state.drill = null;
+      renderCockpit();
+    });
+  });
   if (sdkReady) dash.setRendered().catch(() => {});
 }
 
@@ -1013,9 +1235,14 @@ function renderConfig() {
       <label>${t.processTable}<select id="cfg-table-process">${tableOptions(c.tables.process)}</select></label>
       <label>${t.businessTable}<select id="cfg-table-business">${tableOptions(c.tables.business)}</select></label>
       <label>${t.inventoryTable}<select id="cfg-table-inventory">${tableOptions(c.tables.inventory)}</select></label>
+      <label>销售月度表<select id="cfg-table-sales-month">${tableOptions(c.tables.salesMonth)}</select></label>
+      <label>销售客户表<select id="cfg-table-sales-customer">${tableOptions(c.tables.salesCustomer)}</select></label>
+      <label>采购月度表<select id="cfg-table-purchase-month">${tableOptions(c.tables.purchaseMonth)}</select></label>
+      <label>组织月度表<select id="cfg-table-org-month">${tableOptions(c.tables.orgMonth)}</select></label>
 
       <h3>${t.sections}</h3>
       ${check("kpi", t.secKpi)}
+      ${check("analytics", t.analytics)}
       ${check("biz", t.secBiz)}
       ${check("mix", t.secMix)}
       ${check("audit", t.secAudit)}
@@ -1060,6 +1287,10 @@ async function saveConfig() {
         process: document.getElementById("cfg-table-process").value,
         business: document.getElementById("cfg-table-business").value,
         inventory: document.getElementById("cfg-table-inventory").value,
+        salesMonth: document.getElementById("cfg-table-sales-month").value,
+        salesCustomer: document.getElementById("cfg-table-sales-customer").value,
+        purchaseMonth: document.getElementById("cfg-table-purchase-month").value,
+        orgMonth: document.getElementById("cfg-table-org-month").value,
       },
       sections,
     },
@@ -1120,6 +1351,9 @@ async function init() {
   }
   await loadData();
   render();
+  if (sdkReady && !state.salesCustomer) {
+    loadSalesCustomers().then(() => render());
+  }
 }
 
 init();
