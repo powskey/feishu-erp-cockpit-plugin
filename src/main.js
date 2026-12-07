@@ -72,6 +72,32 @@ const I18N = {
     secMvp: "收益 MVP",
     secSystem: "系统分布",
     days: "天",
+    businessTable: "业务单据表",
+    inventoryTable: "库存表",
+    biz: "业务脉搏",
+    mix: "单据结构",
+    org: "组织活跃度",
+    partner: "往来单位 Top",
+    audit: "审核效率",
+    stock: "库存健康",
+    secBiz: "业务脉搏",
+    secMix: "单据结构",
+    secOrg: "组织",
+    secPartner: "往来单位",
+    secAudit: "审核效率",
+    secStock: "库存健康",
+    docs: "单据总量",
+    monthDocs: "本月单据",
+    saleAmt: "销售金额",
+    purAmt: "采购金额",
+    avgAudit: "平均审核",
+    stockItems: "库存物料",
+    auditedRate: "已审核率",
+    warehouses: "仓库数",
+    negStock: "负库存",
+    topQty: "库存 Top",
+    statusLabel: "单据状态",
+    docsUnit: "张",
   },
   ja: {
     config: "プラグイン設定",
@@ -128,6 +154,32 @@ const I18N = {
     secMvp: "収益 MVP",
     secSystem: "システム",
     days: "日",
+    businessTable: "業務伝票テーブル",
+    inventoryTable: "在庫テーブル",
+    biz: "業務パルス",
+    mix: "伝票構成",
+    org: "組織ランキング",
+    partner: "取引先 Top",
+    audit: "承認効率",
+    stock: "在庫健全性",
+    secBiz: "業務パルス",
+    secMix: "伝票構成",
+    secOrg: "組織",
+    secPartner: "取引先",
+    secAudit: "承認効率",
+    secStock: "在庫",
+    docs: "伝票数",
+    monthDocs: "今月の伝票",
+    saleAmt: "売上金額",
+    purAmt: "仕入金額",
+    avgAudit: "平均承認",
+    stockItems: "在庫品目",
+    auditedRate: "承認率",
+    warehouses: "倉庫数",
+    negStock: "マイナス在庫",
+    topQty: "在庫 Top",
+    statusLabel: "伝票状態",
+    docsUnit: "枚",
   },
   en: {
     config: "Plugin settings",
@@ -184,6 +236,32 @@ const I18N = {
     secMvp: "Benefit MVP",
     secSystem: "Systems",
     days: "d",
+    businessTable: "Business documents",
+    inventoryTable: "Inventory",
+    biz: "Business pulse",
+    mix: "Document mix",
+    org: "Top orgs",
+    partner: "Top partners",
+    audit: "Approval efficiency",
+    stock: "Inventory health",
+    secBiz: "Business pulse",
+    secMix: "Document mix",
+    secOrg: "Orgs",
+    secPartner: "Partners",
+    secAudit: "Approval",
+    secStock: "Inventory",
+    docs: "Documents",
+    monthDocs: "This month",
+    saleAmt: "Sales amount",
+    purAmt: "Purchase amount",
+    avgAudit: "Avg approval",
+    stockItems: "Stock items",
+    auditedRate: "Audited",
+    warehouses: "Warehouses",
+    negStock: "Negative stock",
+    topQty: "Top quantities",
+    statusLabel: "Doc status",
+    docsUnit: "docs",
   },
 };
 
@@ -199,9 +277,17 @@ const DEFAULTS = {
     close: "fact_month_end",
     schedule: "dim_schedule",
     process: "ERP优化记录",
+    business: "fact_business",
+    inventory: "fact_inventory",
   },
   sections: {
     kpi: true,
+    biz: true,
+    mix: true,
+    org: true,
+    partner: true,
+    audit: true,
+    stock: true,
     user: true,
     ops: true,
     sub: true,
@@ -290,6 +376,31 @@ const DEMO = {
       };
     });
   })(),
+  business: (() => {
+    const types = ["销售订单", "采购订单", "销售出库"];
+    const orgs = ["新能源事业部", "电磁阀事业部", "集团本部"];
+    const partners = ["通用净水科技", "浙江美硕新材", "广东盈科电子", "华东供应链", "南方电气"];
+    return Array.from({ length: 420 }, (_, i) => {
+      const type = types[i % types.length];
+      const day = Date.now() - ((i * 7) % 180) * 86400000;
+      return {
+        单据类型: type,
+        单号: `${type}-${10000 + i}`,
+        业务日期: day,
+        审核日期: i % 5 === 0 ? "" : day + ((i % 4) + 1) * 3600000 * 6,
+        单据状态: i % 5 === 0 ? "A" : "C",
+        组织: orgs[i % orgs.length],
+        往来单位: partners[i % partners.length],
+        部门: "销售部",
+        金额: ((i * 137) % 900) * 1000 + 5000,
+      };
+    });
+  })(),
+  inventory: Array.from({ length: 180 }, (_, i) => ({
+    物料: `物料${i}`,
+    仓库: ["成品仓", "原材料仓", "半成品仓"][i % 3],
+    数量: i % 37 === 0 ? -12 : ((i * 53) % 900) + 10,
+  })),
 };
 
 function cfg() {
@@ -313,6 +424,27 @@ function fmt(n) {
   const num = Number(n);
   if (!Number.isFinite(num)) return String(n ?? "");
   return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 }).format(num);
+}
+
+function money(n) {
+  const num = Number(n) || 0;
+  if (Math.abs(num) >= 1e8) return `${(num / 1e8).toFixed(2)}亿`;
+  if (Math.abs(num) >= 1e4) return `${(num / 1e4).toFixed(1)}万`;
+  return fmt(Math.round(num));
+}
+
+function moneyBars(items, emptyText) {
+  if (!items.length) return `<div class="empty">${emptyText}</div>`;
+  const max = Math.max(...items.map((i) => i.count), 1);
+  return `<div class="bars">${items
+    .map(
+      (item, index) => `<div class="bar-row">
+        <span class="bar-label" title="${esc(item.label)}">${esc(item.label)}</span>
+        <div class="bar-track"><i style="width:${Math.max(3, (item.count / max) * 100)}%;animation-delay:${index * 40}ms"></i></div>
+        <span class="bar-value">${money(item.count)}</span>
+      </div>`
+    )
+    .join("")}</div>`;
 }
 
 function normalize(value) {
@@ -392,14 +524,16 @@ async function loadData() {
     if (!sdkReady) {
       state.data = DEMO;
     } else {
-      const [users, logs, close, schedules, process] = await Promise.all([
+      const [users, logs, close, schedules, process, business, inventory] = await Promise.all([
         readTableByName(c.tables.user),
         readTableByName(c.tables.log),
         readTableByName(c.tables.close),
         readTableByName(c.tables.schedule),
         readTableByName(c.tables.process),
+        readTableByName(c.tables.business),
+        readTableByName(c.tables.inventory),
       ]);
-      state.data = { users, logs, close, schedules, process };
+      state.data = { users, logs, close, schedules, process, business, inventory };
     }
     state.updatedAt = new Date();
     state.error = "";
@@ -494,7 +628,116 @@ function compute() {
       .map(([label, count]) => ({ label: String(label), count }));
   })();
 
+  const business = d.business || [];
+  const inventory = d.inventory || [];
+
+  const statusMap = { A: "创建", B: "审核中", C: "已审核", D: "重新审核", Z: "暂存" };
+  const typeOf = (row) => String(row["单据类型"] || "其他");
+  const statusOf = (row) => statusMap[String(row["单据状态"] || "").trim()] || String(row["单据状态"] || "未知");
+
+  const docTypes = groupCount(business, "单据类型");
+  const docStatus = (() => {
+    const map = new Map();
+    for (const row of business) {
+      const s = statusOf(row);
+      map.set(s, (map.get(s) || 0) + 1);
+    }
+    return [...map.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count);
+  })();
+
+  const thisMonth = (() => {
+    const now = new Date();
+    return business.filter((row) => {
+      const t = Number(row["业务日期"]);
+      if (!Number.isFinite(t)) return false;
+      const dte = new Date(t);
+      return dte.getFullYear() === now.getFullYear() && dte.getMonth() === now.getMonth();
+    }).length;
+  })();
+
+  const sumAmount = (type) =>
+    business
+      .filter((row) => typeOf(row) === type)
+      .reduce((sum, row) => sum + (Number(row["金额"]) || 0), 0);
+
+  const auditDurations = business
+    .map((row) => {
+      const start = Number(row["业务日期"]);
+      const end = Number(row["审核日期"]);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
+      return (end - start) / 3600000;
+    })
+    .filter((v) => v !== null && v >= 0);
+  const avgAuditHours = auditDurations.length
+    ? auditDurations.reduce((a, b) => a + b, 0) / auditDurations.length
+    : 0;
+  const auditedRate = business.length
+    ? business.filter((row) => statusOf(row) === "已审核").length / business.length
+    : 0;
+
+  const dailyDocs = (() => {
+    const map = new Map();
+    for (let i = 29; i >= 0; i--) {
+      const dte = new Date(Date.now() - i * 86400000);
+      map.set(`${dte.getMonth() + 1}/${dte.getDate()}`, 0);
+    }
+    for (const row of business) {
+      const t = Number(row["业务日期"]);
+      if (!Number.isFinite(t)) continue;
+      const dte = new Date(t);
+      const key = `${dte.getMonth() + 1}/${dte.getDate()}`;
+      if (map.has(key)) map.set(key, map.get(key) + 1);
+    }
+    return [...map.entries()].map(([label, value]) => ({ label, value }));
+  })();
+
+  const inventories = inventory.map((row) => ({
+    item: String(row["物料"] || "-"),
+    warehouse: String(row["仓库"] || "-"),
+    qty: Number(row["数量"]) || 0,
+  }));
+  const negStock = inventories.filter((row) => row.qty < 0).length;
+  const warehouses = new Set(inventories.map((row) => row.warehouse)).size;
+  const topQty = [...inventories]
+    .sort((a, b) => b.qty - a.qty)
+    .slice(0, 6)
+    .map((row) => ({ label: row.item, count: row.qty }));
+  const warehouseDist = (() => {
+    const map = new Map();
+    for (const row of inventories) map.set(row.warehouse, (map.get(row.warehouse) || 0) + 1);
+    return [...map.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count);
+  })();
+
+  const topPartners = (() => {
+    const map = new Map();
+    for (const row of business) {
+      const name = String(row["往来单位"] || "未指定");
+      map.set(name, (map.get(name) || 0) + (Number(row["金额"]) || 0));
+    }
+    return [...map.entries()]
+      .map(([label, amount]) => ({ label, count: Math.round(amount) }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+  })();
+
   return {
+    docs: business.length,
+    thisMonth,
+    docTypes,
+    docStatus,
+    avgAuditHours,
+    auditedRate,
+    dailyDocs,
+    saleAmt: sumAmount("销售订单"),
+    purAmt: sumAmount("采购订单"),
+    outAmt: sumAmount("销售出库"),
+    topPartners,
+    countByType: Object.fromEntries(docTypes.map((d) => [d.label, d.count])),
+    stockItems: inventories.length,
+    negStock,
+    warehouses,
+    topQty,
+    warehouseDist,
     users: users.length,
     active,
     disabled,
@@ -578,12 +821,41 @@ function areaChart(points) {
   ]);
   const line = coords.map((c, i) => `${i ? "L" : "M"}${c[0].toFixed(1)} ${c[1].toFixed(1)}`).join(" ");
   const area = `${line} L ${w - pad} ${h} L ${pad} ${h} Z`;
+  const step = Math.max(1, Math.ceil(points.length / 6));
+  const labels = points
+    .map((p, i) => ({ ...p, i }))
+    .filter((p) => p.i % step === 0 || p.i === points.length - 1)
+    .map((p) => `<span>${esc(p.label)}</span>`)
+    .join("");
   return `<div class="trend-wrap">
     <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="trend">
       <path d="${area}" class="trend-area"></path>
       <path d="${line}" class="trend-line"></path>
     </svg>
-    <div class="trend-labels">${points.map((p) => `<span>${esc(p.label)}</span>`).join("")}</div>
+    <div class="trend-labels">${labels}</div>
+  </div>`;
+}
+
+function auditHtml(m) {
+  const hours = m.avgAuditHours;
+  const shown = hours >= 48 ? `${(hours / 24).toFixed(1)}` : `${hours.toFixed(1)}`;
+  const unit = hours >= 48 ? t.days : "h";
+  return `<div class="approval">
+    <div class="approval-stats">
+      <div class="approval-stat"><strong>${shown}</strong><span>${t.avgAudit} · ${unit}</span></div>
+      <div class="approval-stat"><strong>${Math.round(m.auditedRate * 100)}%</strong><span>${t.auditedRate}</span></div>
+    </div>
+    <div class="approval-slow">
+      <div class="approval-slow-title">${t.statusLabel}</div>
+      ${
+        m.docStatus
+          .map(
+            (s) =>
+              `<div class="approval-slow-row"><span>${esc(s.label)}</span><b>${fmt(s.count)}</b></div>`
+          )
+          .join("") || `<div class="empty">${t.empty}</div>`
+      }
+    </div>
   </div>`;
 }
 
@@ -671,12 +943,28 @@ function cockpitHtml() {
       ${kpiCard(t.avgCost, avgCost, "", `${fmt(m.logs)} logs`)}
     </section>` : ""}
 
+    ${sections.biz ? `<section class="kpi-strip">
+      ${kpiCard(t.docs, fmt(m.docs), t.docsUnit, `${t.monthDocs} ${fmt(m.thisMonth)}`)}
+      ${kpiCard(t.saleAmt, money(m.saleAmt), "", `${fmt(m.countByType["销售订单"] || 0)} ${t.docsUnit}`)}
+      ${kpiCard(t.purAmt, money(m.purAmt), "", `${fmt(m.countByType["采购订单"] || 0)} ${t.docsUnit}`)}
+      ${kpiCard(t.avgAudit, m.avgAuditHours.toFixed(1), "h", `${Math.round(m.auditedRate * 100)}% ${t.auditedRate}`)}
+      ${kpiCard(t.stockItems, fmt(m.stockItems), "个", `${t.warehouses} ${fmt(m.warehouses)}`)}
+      ${kpiCard(t.negStock, fmt(m.negStock), "项")}
+    </section>` : ""}
+
     <section class="grid">
+      ${sections.biz ? panel(t.biz, areaChart(m.dailyDocs), "span-2") : ""}
+      ${sections.mix ? panel(t.mix, bars(m.docTypes, t.empty), "span-1") : ""}
+      ${sections.audit ? panel(t.audit, auditHtml(m), "span-1") : ""}
       ${sections.user ? panel(t.userStatus, donut(m.active, m.disabled), "span-1") : ""}
       ${sections.ops ? panel(t.topOps, bars(m.topOps, t.empty), "span-1") : ""}
       ${sections.sub ? panel(t.subsystems, bars(m.subsystems, t.empty), "span-1") : ""}
       ${sections.trend ? panel(t.trend, areaChart(m.trend), "span-1") : ""}
       ${sections.close ? panel(t.closeProgress, closeProgress(m.closeModules), "span-2") : ""}
+      ${sections.org ? panel(t.org, bars(groupCount(state.data.business || [], "组织"), t.empty), "span-1") : ""}
+      ${sections.partner ? panel(t.partner, moneyBars(m.topPartners, t.empty), "span-1") : ""}
+      ${sections.stock ? panel(t.stock, bars(m.warehouseDist, t.empty), "span-1") : ""}
+      ${sections.stock ? panel(t.topQty, bars(m.topQty, t.empty), "span-1") : ""}
       ${sections.approval ? panel(t.approval, approvalHtml(m), "span-1") : ""}
       ${sections.mvp ? panel(t.mvp, mvpHtml(m.mvps), "span-1") : ""}
       ${sections.applicant ? panel(t.applicant, bars(m.applicants, t.empty), "span-1") : ""}
@@ -723,9 +1011,17 @@ function renderConfig() {
       <label>${t.closeTable}<select id="cfg-table-close">${tableOptions(c.tables.close)}</select></label>
       <label>${t.scheduleTable}<select id="cfg-table-schedule">${tableOptions(c.tables.schedule)}</select></label>
       <label>${t.processTable}<select id="cfg-table-process">${tableOptions(c.tables.process)}</select></label>
+      <label>${t.businessTable}<select id="cfg-table-business">${tableOptions(c.tables.business)}</select></label>
+      <label>${t.inventoryTable}<select id="cfg-table-inventory">${tableOptions(c.tables.inventory)}</select></label>
 
       <h3>${t.sections}</h3>
       ${check("kpi", t.secKpi)}
+      ${check("biz", t.secBiz)}
+      ${check("mix", t.secMix)}
+      ${check("audit", t.secAudit)}
+      ${check("org", t.secOrg)}
+      ${check("partner", t.secPartner)}
+      ${check("stock", t.secStock)}
       ${check("user", t.secUser)}
       ${check("ops", t.secOps)}
       ${check("sub", t.secSub)}
@@ -762,6 +1058,8 @@ async function saveConfig() {
         close: document.getElementById("cfg-table-close").value,
         schedule: document.getElementById("cfg-table-schedule").value,
         process: document.getElementById("cfg-table-process").value,
+        business: document.getElementById("cfg-table-business").value,
+        inventory: document.getElementById("cfg-table-inventory").value,
       },
       sections,
     },
