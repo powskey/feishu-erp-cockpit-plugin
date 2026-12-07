@@ -986,6 +986,24 @@ function compute() {
   })();
 
   const drillMonth = state.drill && state.drill.month;
+  const drillCustomer = state.drill && state.drill.customer;
+
+  const drillCustomerMonths = (() => {
+    if (!drillCustomer) return [];
+    const map = new Map();
+    for (const row of state.salesCustomer || []) {
+      if (String(row["客户"]) !== drillCustomer) continue;
+      const month = String(row["月份"] || "");
+      if (!month) continue;
+      map.set(month, (map.get(month) || 0) + (Number(row["单量"]) || 0));
+    }
+    return [...map.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([label, count]) => ({ label, count }));
+  })();
+
+  const drillCustomerTotal = drillCustomerMonths.reduce((sum, row) => sum + row.count, 0);
+  const drillCustomerPeak = [...drillCustomerMonths].sort((a, b) => b.count - a.count)[0] || null;
   const drillCustomers = (() => {
     const rows = state.salesCustomer || [];
     if (!drillMonth) return [];
@@ -1040,6 +1058,10 @@ function compute() {
     latestSales,
     latestOrg,
     drillMonth,
+    drillCustomer,
+    drillCustomerMonths,
+    drillCustomerTotal,
+    drillCustomerPeak,
     drillCustomers,
     customerCount: new Set((state.salesCustomer || []).map((r) => String(r["客户"] || ""))).size,
     activeOrgs,
@@ -1234,13 +1256,13 @@ function metricText(value, showMoney) {
   return showMoney ? money(value) : fmt(value);
 }
 
-function metricBars(items, showMoney, emptyText) {
+function metricBars(items, showMoney, emptyText, dataAttr = "") {
   if (!items.length) return `<div class="empty">${emptyText}</div>`;
   const values = items.map((i) => metricValue(i, showMoney));
   const max = Math.max(...values, 1);
   return `<div class="bars">${items
     .map(
-      (item, index) => `<div class="bar-row">
+      (item, index) => `<div class="bar-row ${dataAttr ? "clickable" : ""}" ${dataAttr ? `data-${dataAttr}="${esc(item.label)}"` : ""}>
         <span class="bar-label" title="${esc(item.label)}">${esc(item.label)}</span>
         <div class="bar-track"><i style="width:${Math.max(3, (metricValue(item, showMoney) / max) * 100)}%;animation-delay:${index * 35}ms"></i></div>
         <span class="bar-value">${metricText(metricValue(item, showMoney), showMoney)}</span>
@@ -1550,13 +1572,23 @@ function cockpitHtml() {
     ${businessKpis}
     <section class="grid">
       ${m.drillMonth
-        ? `<div class="span-2 drill-bar">
+        ? `<div class="span-3 drill-bar">
             <span class="crumb" data-back="1">${t.allMonths}</span>
             <span class="crumb-sep">/</span>
-            <strong>${esc(m.drillMonth)}</strong>
-            <button class="back-btn" data-back="1">${t.back}</button>
+            ${m.drillCustomer
+              ? `<span class="crumb" data-back-month="${esc(m.drillMonth)}">${esc(m.drillMonth)}</span>
+                 <span class="crumb-sep">/</span>
+                 <strong>${esc(m.drillCustomer)}</strong>`
+              : `<strong>${esc(m.drillMonth)}</strong>`}
+            <button class="back-btn" data-back="${m.drillCustomer ? "month" : "1"}">${t.back}</button>
           </div>
-          ${panel(`${m.drillMonth} · ${t.drillCustomers}`, metricBars(m.drillCustomers, c.showMoney, t.empty), "span-2")}`
+          ${m.drillCustomer
+            ? `<section class="kpi-strip">
+                 ${kpiCard(t.volume, fmt(m.drillCustomerTotal), t.docsUnit, `${m.drillCustomerMonths.length} ${t.months}`)}
+                 ${kpiCard(t.latestMonth, fmt(m.drillCustomerPeak?.count || 0), t.docsUnit, m.drillCustomerPeak?.label || "")}
+               </section>
+               ${panel(`${esc(m.drillCustomer)} · ${t.volume}`, columnChart(m.drillCustomerMonths, "customer"), "span-3")}`
+            : `${panel(`${m.drillMonth} · ${t.drillCustomers}`, metricBars(m.drillCustomers, c.showMoney, t.empty, "customer"), "span-3")}`}`
         : `${panel(t.salesTrend + " · " + t.volume, columnChart(m.salesMonth.map((r) => ({ label: r.label, count: r.count })), "sales", true), "span-2")}
           ${panel(t.orgSplit, metricBars(m.latestOrg, c.showMoney, t.empty), "span-1")}
           ${panel(t.purchaseTrend + " · " + t.volume, columnChart(m.purchaseMonth.map((r) => ({ label: r.label, count: r.count })), "purchase"), "span-1")}
@@ -1652,9 +1684,29 @@ function renderCockpit() {
       renderCockpit();
     });
   });
+  app.querySelectorAll("[data-customer]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const customer = el.getAttribute("data-customer");
+      if (!customer || !state.drill) return;
+      state.drill = { ...state.drill, customer };
+      renderCockpit();
+    });
+  });
+  app.querySelectorAll("[data-back-month]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const month = el.getAttribute("data-back-month");
+      state.drill = { month };
+      renderCockpit();
+    });
+  });
   app.querySelectorAll("[data-back]").forEach((el) => {
     el.addEventListener("click", () => {
-      state.drill = null;
+      const kind = el.getAttribute("data-back");
+      if (kind === "month" && state.drill) {
+        state.drill = { month: state.drill.month };
+      } else {
+        state.drill = null;
+      }
       renderCockpit();
     });
   });
