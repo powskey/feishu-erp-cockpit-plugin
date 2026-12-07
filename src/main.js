@@ -389,6 +389,10 @@ const DEFAULTS = {
     heat: "agg_heat",
     outstockMonth: "agg_outstock_month",
     receivableMonth: "agg_receivable_month",
+    daily: "agg_daily",
+    status: "agg_status",
+    partner: "agg_partner",
+    audit: "agg_audit",
   },
   sections: {
     kpi: true,
@@ -578,6 +582,25 @@ const DEMO = {
     d.setMonth(d.getMonth() - (23 - i));
     return { 月份: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, 单量: 20 + ((i * 13) % 40) };
   }),
+  daily: Array.from({ length: 30 }, (_, i) => {
+    const d = new Date(Date.now() - (29 - i) * 86400000);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return { 日期: key, 单量: 18 + ((i * 7) % 26) };
+  }),
+  status: [
+    { 单据类型: "销售订单", 状态: "C", 单量: 336 },
+    { 单据类型: "销售订单", 状态: "A", 单量: 84 },
+    { 单据类型: "采购订单", 状态: "C", 单量: 210 },
+    { 单据类型: "采购订单", 状态: "A", 单量: 70 },
+  ],
+  partner: [
+    { 往来单位: "南方电气", 单量: 84 },
+    { 往来单位: "浙江美硕新材", 单量: 76 },
+    { 往来单位: "广东盈科电子", 单量: 68 },
+    { 往来单位: "华东供应链", 单量: 55 },
+    { 往来单位: "通用净水科技", 单量: 49 },
+  ],
+  audit: Array.from({ length: 24 }, (_, i) => ({ 月份: `m${i}`, 审核小时和: 900 + i * 40, 单量: 120 + i * 3 })),
 };
 
 function cfg() {
@@ -715,13 +738,12 @@ async function loadData() {
       state.data = DEMO;
       state.salesCustomer = DEMO.salesCustomer;
     } else {
-      const [users, logs, close, schedules, process, business, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth] = await Promise.all([
+      const [users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit] = await Promise.all([
         readTableByName(c.tables.user),
         readTableByName(c.tables.log),
         readTableByName(c.tables.close),
         readTableByName(c.tables.schedule),
         readTableByName(c.tables.process),
-        readTableByName(c.tables.business),
         readTableByName(c.tables.inventory),
         readTableByName(c.tables.salesMonth),
         readTableByName(c.tables.purchaseMonth),
@@ -730,8 +752,12 @@ async function loadData() {
         readTableByName(c.tables.heat),
         readTableByName(c.tables.outstockMonth),
         readTableByName(c.tables.receivableMonth),
+        readTableByName(c.tables.daily),
+        readTableByName(c.tables.status),
+        readTableByName(c.tables.partner),
+        readTableByName(c.tables.audit),
       ]);
-      state.data = { users, logs, close, schedules, process, business, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth };
+      state.data = { users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit };
     }
     state.updatedAt = new Date();
     state.error = "";
@@ -826,68 +852,66 @@ function compute() {
       .map(([label, count]) => ({ label: String(label), count }));
   })();
 
-  const business = d.business || [];
   const inventory = d.inventory || [];
 
   const statusMap = { A: "创建", B: "审核中", C: "已审核", D: "重新审核", Z: "暂存" };
-  const typeOf = (row) => String(row["单据类型"] || "其他");
-  const statusOf = (row) => statusMap[String(row["单据状态"] || "").trim()] || String(row["单据状态"] || "未知");
+  const salesMonthly = d.salesMonth || [];
+  const purchaseMonthly = d.purchaseMonth || [];
+  const outstockMonthly = d.outstockMonth || [];
 
-  const docTypes = groupCount(business, "单据类型");
+  const countSum = (rows) => rows.reduce((sum, row) => sum + (Number(row["单量"]) || 0), 0);
+  const docTypes = [
+    { label: "销售订单", count: countSum(salesMonthly) },
+    { label: "采购订单", count: countSum(purchaseMonthly) },
+    { label: "销售出库", count: countSum(outstockMonthly) },
+  ].filter((row) => row.count > 0);
+
   const docStatus = (() => {
     const map = new Map();
-    for (const row of business) {
-      const s = statusOf(row);
-      map.set(s, (map.get(s) || 0) + 1);
+    for (const row of d.status || []) {
+      const raw = String(row["状态"] || "").trim();
+      const label = statusMap[raw] || raw || "未知";
+      map.set(label, (map.get(label) || 0) + (Number(row["单量"]) || 0));
     }
     return [...map.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count);
   })();
 
-  const thisMonth = (() => {
-    const now = new Date();
-    return business.filter((row) => {
-      const t = Number(row["业务日期"]);
-      if (!Number.isFinite(t)) return false;
-      const dte = new Date(t);
-      return dte.getFullYear() === now.getFullYear() && dte.getMonth() === now.getMonth();
-    }).length;
+  const statusTotal = docStatus.reduce((sum, row) => sum + row.count, 0);
+  const auditedRate = statusTotal
+    ? (docStatus.find((row) => row.label === "已审核")?.count || 0) / statusTotal
+    : 0;
+
+  const avgAuditHours = (() => {
+    const rows = d.audit || [];
+    const hours = rows.reduce((sum, row) => sum + (Number(row["审核小时和"]) || 0), 0);
+    const count = rows.reduce((sum, row) => sum + (Number(row["单量"]) || 0), 0);
+    return count ? hours / count : 0;
   })();
 
-  const sumAmount = (type) =>
-    business
-      .filter((row) => typeOf(row) === type)
-      .reduce((sum, row) => sum + (Number(row["金额"]) || 0), 0);
+  const dailySource = (d.daily || []).map((row) => ({
+    date: String(row["日期"] || ""),
+    count: Number(row["单量"]) || 0,
+  })).filter((row) => row.date);
 
-  const auditDurations = business
-    .map((row) => {
-      const start = Number(row["业务日期"]);
-      const end = Number(row["审核日期"]);
-      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
-      return (end - start) / 3600000;
-    })
-    .filter((v) => v !== null && v >= 0);
-  const avgAuditHours = auditDurations.length
-    ? auditDurations.reduce((a, b) => a + b, 0) / auditDurations.length
-    : 0;
-  const auditedRate = business.length
-    ? business.filter((row) => statusOf(row) === "已审核").length / business.length
-    : 0;
-
+  const dailyMap = new Map(dailySource.map((row) => [row.date, row.count]));
   const dailyDocs = (() => {
-    const map = new Map();
+    const out = [];
     for (let i = 29; i >= 0; i--) {
       const dte = new Date(Date.now() - i * 86400000);
-      map.set(`${dte.getMonth() + 1}/${dte.getDate()}`, 0);
+      const key = dte.toISOString().slice(0, 10).replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$1-$2-$3");
+      const label = `${dte.getMonth() + 1}/${dte.getDate()}`;
+      out.push({ label, value: dailyMap.get(key) || 0 });
     }
-    for (const row of business) {
-      const t = Number(row["业务日期"]);
-      if (!Number.isFinite(t)) continue;
-      const dte = new Date(t);
-      const key = `${dte.getMonth() + 1}/${dte.getDate()}`;
-      if (map.has(key)) map.set(key, map.get(key) + 1);
-    }
-    return [...map.entries()].map(([label, value]) => ({ label, value }));
+    return out;
   })();
+
+  const thisMonth = (() => {
+    const now = new Date();
+    const prefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    return dailySource.filter((row) => row.date.startsWith(prefix)).reduce((sum, row) => sum + row.count, 0);
+  })();
+
+  const activeDays = dailySource.length;
 
   const inventories = inventory.map((row) => ({
     item: String(row["物料"] || "-"),
@@ -898,7 +922,7 @@ function compute() {
   const warehouses = new Set(inventories.map((row) => row.warehouse)).size;
   const topQty = [...inventories]
     .sort((a, b) => b.qty - a.qty)
-    .slice(0, 6)
+    .slice(0, 5)
     .map((row) => ({ label: row.item, count: row.qty }));
   const warehouseDist = (() => {
     const map = new Map();
@@ -906,20 +930,10 @@ function compute() {
     return [...map.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count);
   })();
 
-  const topPartners = (() => {
-    const map = new Map();
-    for (const row of business) {
-      const name = String(row["往来单位"] || "未指定");
-      const item = map.get(name) || { amount: 0, count: 0 };
-      item.amount += Number(row["金额"]) || 0;
-      item.count += 1;
-      map.set(name, item);
-    }
-    return [...map.entries()]
-      .map(([label, v]) => ({ label, amount: Math.round(v.amount), count: v.count }))
-      .sort((a, b) => b.amount - a.amount)
-      .slice(0, 6);
-  })();
+  const topPartners = (d.partner || [])
+    .map((row) => ({ label: String(row["往来单位"] || "未指定"), amount: 0, count: Number(row["单量"]) || 0 }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6);
 
   const salesMonth = (d.salesMonth || [])
     .map((row) => ({ label: String(row["月份"] || ""), amount: Number(row["金额"]) || 0, count: Number(row["单量"]) || 0 }))
@@ -955,14 +969,6 @@ function compute() {
   })();
 
   const activeOrgs = new Set(orgMonth.map((row) => row.org)).size;
-  const activeDays = new Set(
-    business
-      .map((row) => {
-        const t = Number(row["业务日期"]);
-        return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : "";
-      })
-      .filter(Boolean)
-  ).size;
 
   const yoy = (() => {
     if (salesMonth.length < 13) return null;
@@ -1023,7 +1029,7 @@ function compute() {
   })();
 
   return {
-    docs: business.length,
+    docs: docTypes.reduce((sum, row) => sum + row.count, 0),
     regionRows,
     heatRows,
     funnel,
@@ -1046,9 +1052,9 @@ function compute() {
     avgAuditHours,
     auditedRate,
     dailyDocs,
-    saleAmt: sumAmount("销售订单"),
-    purAmt: sumAmount("采购订单"),
-    outAmt: sumAmount("销售出库"),
+    saleAmt: 0,
+    purAmt: 0,
+    outAmt: 0,
     topPartners,
     countByType: Object.fromEntries(docTypes.map((d) => [d.label, d.count])),
     stockItems: inventories.length,
@@ -1681,6 +1687,10 @@ function renderConfig() {
       <label>${t.scheduleTable}<select id="cfg-table-schedule">${tableOptions(c.tables.schedule)}</select></label>
       <label>${t.processTable}<select id="cfg-table-process">${tableOptions(c.tables.process)}</select></label>
       <label>${t.businessTable}<select id="cfg-table-business">${tableOptions(c.tables.business)}</select></label>
+      <label>日单量表<select id="cfg-table-daily">${tableOptions(c.tables.daily)}</select></label>
+      <label>单据状态表<select id="cfg-table-status">${tableOptions(c.tables.status)}</select></label>
+      <label>往来单位表<select id="cfg-table-partner">${tableOptions(c.tables.partner)}</select></label>
+      <label>审核时长表<select id="cfg-table-audit">${tableOptions(c.tables.audit)}</select></label>
       <label>${t.inventoryTable}<select id="cfg-table-inventory">${tableOptions(c.tables.inventory)}</select></label>
       <label>销售月度表<select id="cfg-table-sales-month">${tableOptions(c.tables.salesMonth)}</select></label>
       <label>销售客户表<select id="cfg-table-sales-customer">${tableOptions(c.tables.salesCustomer)}</select></label>
@@ -1741,6 +1751,10 @@ async function saveConfig() {
         schedule: document.getElementById("cfg-table-schedule").value,
         process: document.getElementById("cfg-table-process").value,
         business: document.getElementById("cfg-table-business").value,
+        daily: document.getElementById("cfg-table-daily").value,
+        status: document.getElementById("cfg-table-status").value,
+        partner: document.getElementById("cfg-table-partner").value,
+        audit: document.getElementById("cfg-table-audit").value,
         inventory: document.getElementById("cfg-table-inventory").value,
         salesMonth: document.getElementById("cfg-table-sales-month").value,
         salesCustomer: document.getElementById("cfg-table-sales-customer").value,
