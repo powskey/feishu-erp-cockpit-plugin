@@ -673,16 +673,16 @@ function cockpitHtml() {
 
     <section class="grid">
       ${sections.user ? panel(t.userStatus, donut(m.active, m.disabled), "span-1") : ""}
-      ${sections.ops ? panel(t.topOps, bars(m.topOps, t.empty), "span-2") : ""}
-      ${sections.sub ? panel(t.subsystems, bars(m.subsystems, t.empty), "span-2") : ""}
-      ${sections.trend ? panel(t.trend, areaChart(m.trend), "span-2") : ""}
+      ${sections.ops ? panel(t.topOps, bars(m.topOps, t.empty), "span-1") : ""}
+      ${sections.sub ? panel(t.subsystems, bars(m.subsystems, t.empty), "span-1") : ""}
+      ${sections.trend ? panel(t.trend, areaChart(m.trend), "span-1") : ""}
       ${sections.close ? panel(t.closeProgress, closeProgress(m.closeModules), "span-2") : ""}
       ${sections.approval ? panel(t.approval, approvalHtml(m), "span-1") : ""}
-      ${sections.applicant ? panel(t.applicant, bars(m.applicants, t.empty), "span-2") : ""}
-      ${sections.dept ? panel(t.dept, bars(m.depts, t.empty), "span-2") : ""}
-      ${sections.year ? panel(t.year, bars(m.years, t.empty), "span-2") : ""}
-      ${sections.system ? panel(t.system, bars(m.systems, t.empty), "span-2") : ""}
-      ${sections.mvp ? panel(t.mvp, mvpHtml(m.mvps), "span-2") : ""}
+      ${sections.mvp ? panel(t.mvp, mvpHtml(m.mvps), "span-1") : ""}
+      ${sections.applicant ? panel(t.applicant, bars(m.applicants, t.empty), "span-1") : ""}
+      ${sections.dept ? panel(t.dept, bars(m.depts, t.empty), "span-1") : ""}
+      ${sections.year ? panel(t.year, bars(m.years, t.empty), "span-1") : ""}
+      ${sections.system ? panel(t.system, bars(m.systems, t.empty), "span-1") : ""}
     </section>
     ${state.error ? `<div class="error">${esc(state.error)}</div>` : ""}
   </div>`;
