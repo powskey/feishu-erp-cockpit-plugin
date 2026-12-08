@@ -4,6 +4,8 @@ import { WORLD_COUNTRIES, WORLD_WIDTH, WORLD_HEIGHT } from "./world-map.js";
 import "./style.css";
 
 const app = document.getElementById("app");
+let otdTrackTimer = null;
+let otdTrackPausedUntil = 0;
 const inFeishu = window.parent !== window;
 
 let dash = null;
@@ -2658,8 +2660,8 @@ function otdTableRows(rows) {
 
 function otdTable(rows, limit = 6) {
   if (!rows.length) return `<div class="otd-empty">暂无符合条件的订单</div>`;
-  return `<div class="otd-table-wrap"><table class="otd-table otd-table-track">
-    <colgroup><col style="width:15%"/><col style="width:12%"/><col style="width:13%"/><col style="width:10%"/><col style="width:10%"/><col style="width:10%"/><col style="width:10%"/><col style="width:8%"/><col style="width:6%"/><col style="width:6%"/></colgroup>
+  return `<div class="otd-table-wrap" id="otd-track-scroll"><table class="otd-table otd-table-track">
+    <colgroup><col style="width:13%"/><col style="width:12%"/><col style="width:13%"/><col style="width:10%"/><col style="width:10%"/><col style="width:10%"/><col style="width:10%"/><col style="width:8%"/><col style="width:5%"/><col style="width:9%"/></colgroup>
     <thead><tr>
       <th>订单号</th><th>客户</th><th>公司</th><th>订单日期</th><th>承诺交期</th>
       <th>出库日期</th><th>开票日期</th><th>当前节点</th><th>超期</th><th>状态</th>
@@ -2756,6 +2758,51 @@ function otdTimeline(rows) {
   </div>`;
 }
 
+function otdNodeCard(rows) {
+  const row = otdTimelineRow(rows);
+  const shippedDays = row && row.shipDate ? daysBetween(row.orderDate, row.shipDate) : null;
+  return `<section class="otd-card otd-card-node" id="otd-node-card">
+    <div class="otd-card-head">
+      <h2>节点追踪 <span class="otd-scope">${row ? esc(row.bill) : "—"}</span></h2>
+    </div>
+    <div class="otd-node-body">
+      <div class="otd-node-kpi">
+        <div class="k">订单交付</div>
+        <div class="v">${shippedDays === null ? "—" : Math.round(shippedDays)}<small>天</small></div>
+        <div class="s">${row ? esc(row.node || "") : ""}</div>
+      </div>
+      ${otdTimeline(rows)}
+    </div>
+    ${otdLateTable(otdLateRows())}
+  </section>`;
+}
+
+function startOtdTrackAutoScroll() {
+  if (otdTrackTimer) {
+    clearInterval(otdTrackTimer);
+    otdTrackTimer = null;
+  }
+  const wrap = document.getElementById("otd-track-scroll");
+  if (!wrap) return;
+  const rows = Array.from(wrap.querySelectorAll("tbody tr"));
+  if (rows.length <= 6) return;
+  let index = 0;
+  let paused = false;
+  const step = () => {
+    if (paused || Date.now() < otdTrackPausedUntil) return;
+    index = (index + 1) % rows.length;
+    const row = rows[index];
+    const top = wrap.scrollTop + row.getBoundingClientRect().top - wrap.getBoundingClientRect().top - 34;
+    wrap.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  };
+  otdTrackTimer = setInterval(step, 2800);
+  wrap.addEventListener("mouseenter", () => { paused = true; });
+  wrap.addEventListener("mouseleave", () => { paused = false; });
+  wrap.addEventListener("pointerdown", () => { paused = true; });
+  wrap.addEventListener("focusin", () => { paused = true; });
+  wrap.addEventListener("focusout", () => { paused = false; });
+}
+
 function otdOptions(list, selected, allLabel = "全部") {
   return [`<option value="">${allLabel}</option>`]
     .concat(
@@ -2767,6 +2814,10 @@ function otdOptions(list, selected, allLabel = "全部") {
 }
 
 function renderOtdPage() {
+  if (otdTrackTimer) {
+    clearInterval(otdTrackTimer);
+    otdTrackTimer = null;
+  }
   window.scrollTo(0, 0);
   const all = state.otdOrders || [];
   const rows = otdFilteredOrders();
@@ -2785,7 +2836,6 @@ function renderOtdPage() {
   const scope = otdHasFilters() ? "筛选结果 · 订单明细样本" : "近 12 个月";
   const funnel = otdFunnelBars(metrics);
   const lateRows = otdLateRows();
-
   app.innerHTML = `<div class="otd-app">
     <div class="otd-canvas">
       ${state.error ? `<div class="otd-error">数据读取失败：${esc(state.error)} · 已加载 ${esc((state.tableNames || []).length)} 张表</div>` : ""}
@@ -2845,24 +2895,11 @@ function renderOtdPage() {
               <label class="otd-check"><input type="checkbox" id="f-risk" ${state.otdRiskOnly ? "checked" : ""}/><span class="otd-radio"></span>仅看有风险</label>
             </div>
           </div>
-          ${otdTable(tableRows)}
+          ${otdTable(tableRows, 40)}
         </div>
       </section>
 
-      <section class="otd-card otd-card-node">
-        <div class="otd-card-head">
-          <h2>节点追踪 <span class="otd-scope">${timelineRow ? esc(timelineRow.bill) : "—"}</span></h2>
-        </div>
-        <div class="otd-node-body">
-          <div class="otd-node-kpi">
-            <div class="k">订单交付</div>
-            <div class="v">${shippedDays === null ? "—" : Math.round(shippedDays)}<small>天</small></div>
-            <div class="s">${timelineRow ? esc(timelineRow.node || "") : ""}</div>
-          </div>
-          ${otdTimeline(rows)}
-        </div>
-        ${otdLateTable(lateRows)}
-      </section>
+      ${otdNodeCard(rows)}
     </div>
   </div>`;
 
@@ -2924,8 +2961,18 @@ function renderOtdPage() {
 
   app.querySelectorAll("tr[data-bill]").forEach((tr) => {
     tr.addEventListener("click", () => {
-      state.otdSelected = tr.getAttribute("data-bill") || "";
-      renderOtdPage();
+      const bill = tr.getAttribute("data-bill") || "";
+      state.otdSelected = bill;
+      otdTrackPausedUntil = Date.now() + 8000;
+      app.querySelectorAll("#otd-track-scroll tbody tr").forEach((row) => {
+        row.classList.toggle("selected", row === tr);
+      });
+      const card = document.getElementById("otd-node-card");
+      if (card) {
+        card.outerHTML = otdNodeCard(rows);
+        const updated = document.getElementById("otd-node-card");
+        if (updated) updated.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
     });
   });
 
@@ -2950,6 +2997,8 @@ function renderOtdPage() {
 
   const analysisBtn = document.getElementById("otd-analysis-btn");
   if (analysisBtn) analysisBtn.addEventListener("click", openAnalysisDrawer);
+
+  startOtdTrackAutoScroll();
 
   if (sdkReady) dash.setRendered().catch(() => {});
 }

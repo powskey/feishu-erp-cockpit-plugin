@@ -3323,6 +3323,14 @@ button.primary:hover { filter: brightness(1.08); }
   .otd-profit-chart { height: 290px; }
 }
 
+@media (max-width: 1200px) {
+  .otd-row { grid-template-columns: minmax(0, 1fr); }
+  .otd-card-funnel { height: auto; min-height: 256px; }
+  .otd-card-track { height: auto; }
+  .otd-card-track .otd-table-wrap { max-height: 240px; }
+  .otd-card-track .otd-table { min-width: 760px; }
+}
+
 /* ---------- flow cockpit ---------- */
 .otd-hero-metrics {
   display: grid;
