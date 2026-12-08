@@ -143,6 +143,21 @@ const I18N = {
     viewBusiness: "经营",
     viewOps: "运维",
     viewResources: "资源",
+    viewOtd: "交付",
+    avgLead: "平均交付天数",
+    onTimeRate2: "准时交付率",
+    avgDelayDays: "平均超期",
+    delivered: "已交付",
+    stageTarget: "目标",
+    stageReach: "达成率",
+    otdFunnel: "交付漏斗",
+    otdLate: "延误订单 Top",
+    otdDue: "承诺交期",
+    otdShipped: "实际出库",
+    otdDelay: "超期",
+    period12: "近 12 个月",
+    orderNo: "订单号",
+    customer: "客户",
   },
   ja: {
     config: "プラグイン設定",
@@ -270,6 +285,21 @@ const I18N = {
     viewBusiness: "経営",
     viewOps: "運用",
     viewResources: "リソース",
+    viewOtd: "納期",
+    avgLead: "平均納期日数",
+    onTimeRate2: "納期遵守率",
+    avgDelayDays: "平均遅延",
+    delivered: "納入済",
+    stageTarget: "目標",
+    stageReach: "達成率",
+    otdFunnel: "納期ファネル",
+    otdLate: "遅延注文 Top",
+    otdDue: "納期",
+    otdShipped: "出庫日",
+    otdDelay: "遅延",
+    period12: "直近 12 ヶ月",
+    orderNo: "注文番号",
+    customer: "顧客",
   },
   en: {
     config: "Plugin settings",
@@ -397,6 +427,21 @@ const I18N = {
     viewBusiness: "Business",
     viewOps: "Operations",
     viewResources: "Resources",
+    viewOtd: "Delivery",
+    avgLead: "Avg lead time",
+    onTimeRate2: "On-time rate",
+    avgDelayDays: "Avg delay",
+    delivered: "Delivered",
+    stageTarget: "Target",
+    stageReach: "Achieved",
+    otdFunnel: "Delivery funnel",
+    otdLate: "Late orders",
+    otdDue: "Due date",
+    otdShipped: "Shipped",
+    otdDelay: "Delay",
+    period12: "Last 12 months",
+    orderNo: "Order no.",
+    customer: "Customer",
   },
 };
 
@@ -430,6 +475,9 @@ const DEFAULTS = {
     audit: "agg_audit",
     country: "agg_country",
     funnel: "agg_funnel",
+    otdKpi: "agg_otd_kpi",
+    otdStage: "agg_otd_stage",
+    otdLate: "agg_otd_late",
   },
   sections: {
     kpi: true,
@@ -459,7 +507,7 @@ const DEFAULTS = {
 
 const state = {
   mode: sdkReady ? dash.state : "View",
-  view: "business",
+  view: "otd",
   mapMode: "china",
   config: { dataConditions: [], customConfig: {} },
   theme: null,
@@ -633,6 +681,26 @@ const DEMO = {
     { 指标: "出库单数", 数值: 43657, 期间: "近 12 个月" },
     { 指标: "应收单数", 数值: 58698, 期间: "近 12 个月" },
   ],
+  otdKpi: [
+    { 指标: "订单数", 数值: 27457, 单位: "张" },
+    { 指标: "已交付订单", 数值: 10819, 单位: "张" },
+    { 指标: "已开票订单", 数值: 9983, 单位: "张" },
+    { 指标: "平均交付天数", 数值: 17.8, 单位: "天" },
+    { 指标: "准时交付率", 数值: 56.9, 单位: "%" },
+    { 指标: "平均超期天数", 数值: 15.5, 单位: "天" },
+  ],
+  otdStage: [
+    { 阶段: "审核", 平均天数: 0.2, 目标天数: 2, 达成率: 100 },
+    { 阶段: "出库", 平均天数: 17.8, 目标天数: 45, 达成率: 100 },
+    { 阶段: "开票", 平均天数: 26.9, 目标天数: 7, 达成率: 26 },
+  ],
+  otdLate: [
+    { 订单号: "XD-260915-0021", 客户: "南方电气", 承诺交期: "2026-09-20", 实际出库: "2026-10-28", 超期天数: 38, 状态: "延误" },
+    { 订单号: "XD-260922-0114", 客户: "广东盈科电子", 承诺交期: "2026-10-01", 实际出库: "2026-10-30", 超期天数: 29, 状态: "延误" },
+    { 订单号: "XD-261003-0077", 客户: "浙江美硕新材", 承诺交期: "2026-10-15", 实际出库: "2026-11-08", 超期天数: 24, 状态: "延误" },
+    { 订单号: "XD-261018-0233", 客户: "华东供应链", 承诺交期: "2026-11-01", 实际出库: "2026-11-20", 超期天数: 19, 状态: "延误" },
+    { 订单号: "XD-261025-0042", 客户: "通用净水科技", 承诺交期: "2026-11-10", 实际出库: "2026-11-26", 超期天数: 16, 状态: "延误" },
+  ],
   daily: Array.from({ length: 30 }, (_, i) => {
     const d = new Date(Date.now() - (29 - i) * 86400000);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -789,7 +857,7 @@ async function loadData() {
       state.data = DEMO;
       state.salesCustomer = DEMO.salesCustomer;
     } else {
-      const [users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit, country, funnel] = await Promise.all([
+      const [users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit, country, funnel, otdKpi, otdStage, otdLate] = await Promise.all([
         readTableByName(c.tables.user),
         readTableByName(c.tables.log),
         readTableByName(c.tables.close),
@@ -809,8 +877,11 @@ async function loadData() {
         readTableByName(c.tables.audit),
         readTableByName(c.tables.country),
         readTableByName(c.tables.funnel),
+        readTableByName(c.tables.otdKpi),
+        readTableByName(c.tables.otdStage),
+        readTableByName(c.tables.otdLate),
       ]);
-      state.data = { users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit, country, funnel };
+      state.data = { users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit, country, funnel, otdKpi, otdStage, otdLate };
     }
     state.updatedAt = new Date();
     state.error = "";
@@ -1121,7 +1192,40 @@ function compute() {
     period: String(funnelRows[0]?.["期间"] || ""),
   };
 
+  const otdKpiRows = d.otdKpi || [];
+  const otdKpiMap = {};
+  for (const row of otdKpiRows) {
+    const key = String(row["指标"] || "").trim();
+    if (key) otdKpiMap[key] = Number(row["数值"]) || 0;
+  }
+  const otd = {
+    orders: otdKpiMap["订单数"] || 0,
+    delivered: otdKpiMap["已交付订单"] || 0,
+    invoiced: otdKpiMap["已开票订单"] || 0,
+    leadDays: otdKpiMap["平均交付天数"] || 0,
+    onTimeRate: otdKpiMap["准时交付率"] || 0,
+    avgDelay: otdKpiMap["平均超期天数"] || 0,
+  };
+
+  const otdStages = (d.otdStage || []).map((row) => ({
+    name: String(row["阶段"] || ""),
+    days: Number(row["平均天数"]) || 0,
+    target: Number(row["目标天数"]) || 0,
+    rate: Number(row["达成率"]) || 0,
+  }));
+
+  const otdLate = (d.otdLate || []).map((row) => ({
+    bill: String(row["订单号"] || ""),
+    customer: String(row["客户"] || ""),
+    due: String(row["承诺交期"] || ""),
+    shipped: String(row["实际出库"] || ""),
+    delay: Number(row["超期天数"]) || 0,
+  }));
+
   return {
+    otd,
+    otdStages,
+    otdLate,
     docs: docTypes.reduce((sum, row) => sum + row.count, 0),
     regionRows,
     heatRows,
@@ -1554,7 +1658,7 @@ function sankey(flows) {
     .join("");
   return `<div class="flow-wrap">
     <svg viewBox="0 0 ${w} ${h}" class="flow" preserveAspectRatio="xMidYMid meet">${ribbons}${bars}</svg>
-    <div class="flow-note">${fmt(flows.outstockDocs)} ${t.outstockDocs} · ${fmt(flows.receivableDocs)} ${t.receivableDocs} · ${esc(flows.period)}</div>
+    <div class="flow-note">${flows.outstockDocs ? `${fmt(flows.outstockDocs)} ${t.outstockDocs} · ${fmt(flows.receivableDocs)} ${t.receivableDocs} · ${esc(flows.period)}` : `${t.period12}`}</div>
   </div>`;
 }
 
@@ -1649,6 +1753,27 @@ function negList(items) {
     .join("")}</div>`;
 }
 
+function lateTable(items) {
+  if (!items.length) return `<div class="empty">${t.empty}</div>`;
+  return `<div class="late-wrap"><table class="late-table">
+    <thead><tr>
+      <th>${t.orderNo}</th><th>${t.customer}</th><th>${t.otdDue}</th><th>${t.otdShipped}</th><th>${t.otdDelay}</th>
+    </tr></thead>
+    <tbody>${items
+      .slice(0, 20)
+      .map(
+        (row) => `<tr>
+          <td class="mono">${esc(row.bill)}</td>
+          <td class="ellipsis">${esc(row.customer)}</td>
+          <td class="mono">${esc(row.due)}</td>
+          <td class="mono">${esc(row.shipped)}</td>
+          <td class="mono danger">+${fmt(row.delay)}d</td>
+        </tr>`
+      )
+      .join("")}</tbody>
+  </table></div>`;
+}
+
 function panel(title, body, extraClass = "") {
   return `<section class="panel ${extraClass}">
     <header class="panel-head"><h2>${esc(title)}</h2></header>
@@ -1690,10 +1815,11 @@ function mvpHtml(items) {
     .join("")}</ol>`;
 }
 
-const VIEWS = ["business", "ops", "resources"];
+const VIEWS = ["otd", "business", "ops", "resources"];
 
 function viewTabs(current) {
   const labels = {
+    otd: t.viewOtd,
     business: t.viewBusiness,
     ops: t.viewOps,
     resources: t.viewResources,
@@ -1707,7 +1833,7 @@ function cockpitHtml() {
   const c = cfg();
   const m = compute();
   const sections = c.sections;
-  const view = VIEWS.includes(state.view) ? state.view : "business";
+  const view = VIEWS.includes(state.view) ? state.view : "otd";
   const avgCost = m.avgCost >= 1000 ? `${(m.avgCost / 1000).toFixed(1)}s` : `${Math.round(m.avgCost)}ms`;
 
   const businessKpis = `<section class="kpi-strip">
@@ -1808,7 +1934,34 @@ function cockpitHtml() {
       ${panel(t.negStockList, negList(m.negStockRows), "span-3")}
     </section>`;
 
-  const body = { business, ops, resources }[view];
+  const otd = `
+    <section class="kpi-strip">
+      ${kpiCard(t.avgLead, fmt(m.otd.leadDays), "天", `${t.orders} ${fmt(m.otd.orders)}`)}
+      ${kpiCard(t.onTimeRate2, fmt(m.otd.onTimeRate), "%", `${t.delivered} ${fmt(m.otd.delivered)}`)}
+      ${kpiCard(t.avgDelayDays, fmt(m.otd.avgDelay), "天")}
+      ${kpiCard(t.invoicedOrders, fmt(m.otd.invoiced), t.docsUnit)}
+    </section>
+
+    <section class="stage-row">
+      ${m.otdStages
+        .map((stage) => {
+          const tone = stage.rate >= 90 ? "good" : stage.rate >= 60 ? "warn" : "bad";
+          return `<article class="stage-card tone-${tone}">
+            <div class="stage-name">${esc(stage.name)}</div>
+            <div class="stage-days"><b>${fmt(stage.days)}</b><span>天</span></div>
+            <div class="stage-meta">${t.stageTarget} ${fmt(stage.target)} 天 · ${t.stageReach} ${fmt(stage.rate)}%</div>
+            <div class="stage-bar"><i style="width:${Math.min(100, stage.rate)}%"></i></div>
+          </article>`;
+        })
+        .join("")}
+    </section>
+
+    <section class="grid">
+      ${panel(t.otdFunnel, sankey({ orders: m.otd.orders, shipped: m.otd.delivered, invoiced: m.otd.invoiced }), "span-1")}
+      ${panel(t.otdLate, lateTable(m.otdLate), "span-2")}
+    </section>`;
+
+  const body = { otd, business, ops, resources }[view];
 
   return `<div class="cockpit">
     <header class="cockpit-head">

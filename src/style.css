@@ -370,6 +370,60 @@ button { font-family: inherit; }
 .bar-row.clickable:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .bar-row.clickable.loading { opacity: 0.5; }
 
+/* ---------- OTD stage cards ---------- */
+.stage-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stage-card {
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--bg) 82%, white 5%), var(--panel));
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stage-name { font-size: 10px; color: var(--muted); letter-spacing: 0.6px; }
+.stage-days { display: flex; align-items: baseline; gap: 3px; }
+.stage-days b { font-family: var(--mono); font-size: 26px; font-weight: 650; letter-spacing: -0.5px; }
+.stage-days span { font-size: 10px; color: var(--muted); }
+.stage-meta { font-size: 9px; color: var(--muted); font-family: var(--mono); }
+
+.stage-bar { height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
+.stage-bar i { display: block; height: 100%; background: var(--accent); }
+.stage-card.tone-warn .stage-bar i { background: #fbbf24; }
+.stage-card.tone-bad .stage-bar i { background: #f87171; }
+.stage-card.tone-warn .stage-days b { color: #fbbf24; }
+.stage-card.tone-bad .stage-days b { color: #f87171; }
+
+/* ---------- late table ---------- */
+.late-wrap { overflow: auto; max-height: 300px; }
+.late-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+.late-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 8.5px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+.late-table td { padding: 5px 8px; border-bottom: 1px solid color-mix(in srgb, var(--muted) 8%, transparent); white-space: nowrap; }
+.late-table td.ellipsis { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.late-table .mono { font-family: var(--mono); font-size: 9px; }
+.late-table .danger { color: #f87171; }
+
+@media (max-width: 900px) {
+  .stage-row { grid-template-columns: 1fr; }
+}
+
 /* ---------- negative stock ---------- */
 .neg-list { display: flex; flex-direction: column; gap: 5px; max-height: 190px; overflow: auto; }
 
