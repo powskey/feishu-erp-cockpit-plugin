@@ -99,6 +99,8 @@ const I18N = {
     negStock: "负库存",
     negStockList: "负库存清单",
     noNegStock: "没有负库存，库存健康",
+    zeroStock: "零库存物料",
+    stockTotal: "库存总量",
     topQty: "库存 Top",
     statusLabel: "单据状态",
     docsUnit: "张",
@@ -222,6 +224,8 @@ const I18N = {
     negStock: "マイナス在庫",
     negStockList: "マイナス在庫一覧",
     noNegStock: "マイナス在庫なし",
+    zeroStock: "在庫ゼロ品目",
+    stockTotal: "在庫総量",
     topQty: "在庫 Top",
     statusLabel: "伝票状態",
     docsUnit: "枚",
@@ -347,6 +351,8 @@ const I18N = {
     negStock: "Negative stock",
     negStockList: "Negative stock list",
     noNegStock: "No negative stock",
+    zeroStock: "Zero-stock items",
+    stockTotal: "Total quantity",
     topQty: "Top quantities",
     statusLabel: "Doc status",
     docsUnit: "docs",
@@ -968,6 +974,8 @@ function compute() {
   const allNegative = inventories.filter((row) => row.qty < 0).sort((a, b) => a.qty - b.qty);
   const negStock = allNegative.length;
   const negStockRows = allNegative.slice(0, 8);
+  const zeroStock = inventories.filter((row) => row.qty === 0).length;
+  const stockTotal = inventories.reduce((sum, row) => sum + Math.max(row.qty, 0), 0);
   const warehouses = new Set(inventories.map((row) => row.warehouse)).size;
   const topQty = [...inventories]
     .sort((a, b) => b.qty - a.qty)
@@ -1152,6 +1160,8 @@ function compute() {
     stockItems: inventories.length,
     negStock,
     negStockRows,
+    zeroStock,
+    stockTotal,
     warehouses,
     topQty,
     warehouseDist,
@@ -1721,8 +1731,8 @@ function cockpitHtml() {
   const stockKpis = `<section class="kpi-strip">
     ${kpiCard(t.stockItems, fmt(m.stockItems), "个", `${t.warehouses} ${fmt(m.warehouses)}`)}
     ${kpiCard(t.negStock, fmt(m.negStock), "项")}
-    ${kpiCard(t.users, fmt(m.users), "人", `${t.normal} ${fmt(m.active)}`)}
-    ${kpiCard(t.schedules, fmt(m.schedules), "个")}
+    ${kpiCard(t.zeroStock, fmt(m.zeroStock), "个")}
+    ${kpiCard(t.stockTotal, fmt(m.stockTotal), "件")}
   </section>`;
 
   const overview = `
@@ -1795,8 +1805,7 @@ function cockpitHtml() {
     <section class="grid">
       ${panel(t.stock, bars(m.warehouseDist.slice(0, 5), t.empty), "span-2")}
       ${panel(t.topQty, bars(m.topQty.slice(0, 5), t.empty), "span-1")}
-      ${panel(t.userStatus, donut(m.active, m.disabled), "span-1")}
-      ${panel(t.negStockList, negList(m.negStockRows), "span-2")}
+      ${panel(t.negStockList, negList(m.negStockRows), "span-3")}
     </section>`;
 
   const body = { business, ops, resources }[view];
