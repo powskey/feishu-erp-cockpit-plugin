@@ -2764,6 +2764,88 @@ function otdTimeline(rows) {
   </div>`;
 }
 
+const OTD_ORDER_FLOW = [
+  "销售订单",
+  "MPS计划",
+  "MRP计划",
+  "生产订单",
+  "生产领料",
+  "生产汇报",
+  "生产入库",
+  "发货通知",
+  "销售出库",
+  "应收单",
+  "销售发票",
+];
+
+function otdOrderFlow(row) {
+  if (!row) return `<div class="otd-empty">暂无订单</div>`;
+  const hasShip = Boolean(row.shipDate);
+  const hasInvoice = Boolean(row.invoiceDate);
+  const approved = Boolean(row.approveDate);
+  const status = row.node || "";
+  const currentKey = hasInvoice ? "销售发票" : hasShip ? "应收单" : status === "待出库" ? "销售出库" : "销售订单";
+  const currentTag = hasInvoice ? "已开票" : hasShip ? "待开票" : status === "待出库" ? "待出库" : status || "当前";
+  const nodes = OTD_ORDER_FLOW.map((key) => {
+    let state = "todo";
+    let date = "";
+    let note = "";
+    if (key === "销售订单") {
+      state = "done";
+      date = row.orderDate;
+      note = row.approveDate ? `审核 ${row.approveDate}` : "";
+    } else if (["MPS计划", "MRP计划", "生产订单", "生产领料", "生产汇报", "生产入库"].includes(key)) {
+      state = hasShip ? "done" : approved ? "doing" : "todo";
+      note = hasShip ? "已流转" : approved ? "进行中" : "";
+    } else if (key === "发货通知") {
+      state = hasShip ? "done" : approved ? "doing" : "todo";
+      note = hasShip ? "已流转" : approved ? "进行中" : "";
+    } else if (key === "销售出库") {
+      state = hasShip ? "done" : status === "待出库" ? "current" : "todo";
+      date = hasShip ? row.shipDate : "";
+      note = hasShip ? (row.delay > 0 ? `超期 ${row.delay} 天` : "") : status === "待出库" ? "待出库" : "";
+    } else if (key === "应收单") {
+      state = hasInvoice ? "done" : hasShip ? "current" : "todo";
+      note = hasInvoice ? "已开票" : hasShip ? "待开票" : "";
+    } else if (key === "销售发票") {
+      state = hasInvoice ? "done" : "todo";
+      date = hasInvoice ? row.invoiceDate : "";
+      note = hasInvoice ? "" : "待开票";
+    }
+    return { key, state, date, note };
+  });
+  const branchState = hasShip ? "done" : approved ? "doing" : "todo";
+  const branchNote = hasShip ? "已流转" : approved ? "进行中" : "—";
+  return `<div class="otd-order-flow-stack">
+    <div class="otd-order-flow-wrap">
+      <div class="otd-order-flow">
+        <div class="otd-of-line"></div>
+        ${nodes
+          .map(
+            (node) => `<div class="otd-of-node is-${node.state}">
+              ${node.key === currentKey ? `<span class="otd-of-tag">${esc(currentTag)}</span>` : ""}
+              <div class="otd-of-name">${node.key}</div>
+              <span class="otd-of-dot"></span>
+              <div class="otd-of-date">${node.date ? esc(node.date) : node.note || "—"}</div>
+            </div>`
+          )
+          .join("")}
+      </div>
+    </div>
+    <div class="otd-order-branch">
+      <span class="otd-ob-label">采购支链</span>
+      <div class="otd-ob-track">
+        ${["采购申请", "采购订单", "收料通知", "采购入库"]
+          .map(
+            (name) => `<span class="otd-ob-node is-${branchState}" title="按订单状态推算">${name}</span>`
+          )
+          .join(`<span class="otd-ob-arrow">›</span>`)}
+        <span class="otd-ob-note">${branchNote}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
 function otdNodeCard(rows) {
   const row = otdTimelineRow(rows);
   const shippedDays = row && row.shipDate ? daysBetween(row.orderDate, row.shipDate) : null;
@@ -2777,7 +2859,7 @@ function otdNodeCard(rows) {
         <div class="v">${shippedDays === null ? "—" : Math.round(shippedDays)}<small>天</small></div>
         <div class="s">${row ? esc(row.node || "") : ""}</div>
       </div>
-      ${otdTimeline(rows)}
+      ${otdOrderFlow(row)}
     </div>
     ${otdLateTable(otdLateRows())}
   </section>`;
@@ -2878,10 +2960,8 @@ function renderOtdPage() {
             <div>达成率：${reach}%</div>
           </div>
         </div>
-        ${otdHeroMetrics(metrics)}
+        ${otdStageCards(metrics)}
       </section>
-
-      ${otdFlowCard()}
 
       <section class="otd-row">
         <div class="otd-card otd-card-funnel">
