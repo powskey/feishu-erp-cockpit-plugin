@@ -131,6 +131,10 @@ const I18N = {
     funnel: "履约漏斗",    orders: "销售订单",
     outstock: "销售出库",
     receivable: "应收单",
+    shippedOrders: "已出库订单",
+    invoicedOrders: "已开票订单",
+    outstockDocs: "张出库单",
+    receivableDocs: "张应收单",
     weekday: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
     viewOverview: "概览",
     viewBusiness: "经营",
@@ -251,6 +255,10 @@ const I18N = {
     orders: "受注",
     outstock: "出庫",
     receivable: "売掛",
+    shippedOrders: "出庫済受注",
+    invoicedOrders: "請求済受注",
+    outstockDocs: "出庫伝票",
+    receivableDocs: "売掛伝票",
     weekday: ["月", "火", "水", "木", "金", "土", "日"],
     viewOverview: "概要",
     viewBusiness: "経営",
@@ -371,6 +379,10 @@ const I18N = {
     orders: "Sales orders",
     outstock: "Deliveries",
     receivable: "Receivables",
+    shippedOrders: "Shipped orders",
+    invoicedOrders: "Invoiced orders",
+    outstockDocs: "delivery docs",
+    receivableDocs: "receivable docs",
     weekday: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     viewOverview: "Overview",
     viewBusiness: "Business",
@@ -408,6 +420,7 @@ const DEFAULTS = {
     partner: "agg_partner",
     audit: "agg_audit",
     country: "agg_country",
+    funnel: "agg_funnel",
   },
   sections: {
     kpi: true,
@@ -604,6 +617,13 @@ const DEMO = {
     d.setMonth(d.getMonth() - (23 - i));
     return { 月份: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, 单量: 20 + ((i * 13) % 40) };
   }),
+  funnel: [
+    { 指标: "订单数", 数值: 19106, 期间: "近 12 个月" },
+    { 指标: "已出库订单", 数值: 10015, 期间: "近 12 个月" },
+    { 指标: "已开票订单", 数值: 9189, 期间: "近 12 个月" },
+    { 指标: "出库单数", 数值: 43657, 期间: "近 12 个月" },
+    { 指标: "应收单数", 数值: 58698, 期间: "近 12 个月" },
+  ],
   daily: Array.from({ length: 30 }, (_, i) => {
     const d = new Date(Date.now() - (29 - i) * 86400000);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -760,7 +780,7 @@ async function loadData() {
       state.data = DEMO;
       state.salesCustomer = DEMO.salesCustomer;
     } else {
-      const [users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit, country] = await Promise.all([
+      const [users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit, country, funnel] = await Promise.all([
         readTableByName(c.tables.user),
         readTableByName(c.tables.log),
         readTableByName(c.tables.close),
@@ -779,8 +799,9 @@ async function loadData() {
         readTableByName(c.tables.partner),
         readTableByName(c.tables.audit),
         readTableByName(c.tables.country),
+        readTableByName(c.tables.funnel),
       ]);
-      state.data = { users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit, country };
+      state.data = { users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit, country, funnel };
     }
     state.updatedAt = new Date();
     state.error = "";
@@ -1072,15 +1093,20 @@ function compute() {
   const mapMatched = regionRows.reduce((sum, row) => sum + row.count, 0);
   const mapCoverage = mapTotal ? Math.round((mapMatched / mapTotal) * 100) : 0;
 
-  const funnel = (() => {
-    const sumLast = (rows, key) =>
-      rows.slice(-12).reduce((sum, row) => sum + (Number(row[key]) || 0), 0);
-    return {
-      orders: sumLast(salesMonth.map((r) => ({ c: r.count })), "c"),
-      outstock: sumLast((d.outstockMonth || []).map((r) => ({ c: Number(r["单量"]) || 0 })), "c"),
-      receivable: sumLast((d.receivableMonth || []).map((r) => ({ c: Number(r["单量"]) || 0 })), "c"),
-    };
-  })();
+  const funnelRows = d.funnel || [];
+  const funnelMap = {};
+  for (const row of funnelRows) {
+    const key = String(row["指标"] || "").trim();
+    if (key) funnelMap[key] = Number(row["数值"]) || 0;
+  }
+  const funnel = {
+    orders: funnelMap["订单数"] || 0,
+    shipped: funnelMap["已出库订单"] || 0,
+    invoiced: funnelMap["已开票订单"] || 0,
+    outstockDocs: funnelMap["出库单数"] || 0,
+    receivableDocs: funnelMap["应收单数"] || 0,
+    period: String(funnelRows[0]?.["期间"] || ""),
+  };
 
   return {
     docs: docTypes.reduce((sum, row) => sum + row.count, 0),
@@ -1468,19 +1494,19 @@ function heatmap(rows) {
 }
 
 function sankey(flows) {
-  const { orders, outstock, receivable } = flows;
+  const { orders, shipped, invoiced } = flows;
   if (!orders) return `<div class="empty">${t.empty}</div>`;
   const w = 420;
   const h = 170;
   const barW = 16;
-  const top = 14;
-  const usable = h - top * 2 - 18;
-  const max = Math.max(orders, outstock, receivable, 1);
-  const heightOf = (v) => Math.max(6, (v / max) * usable);
+  const top = 16;
+  const usable = h - top * 2 - 30;
+  const max = Math.max(orders, shipped, invoiced, 1);
+  const heightOf = (v) => Math.max(5, (v / max) * usable);
   const nodes = [
     { x: 46, label: t.orders, value: orders },
-    { x: w / 2, label: t.outstock, value: outstock },
-    { x: w - 46, label: t.receivable, value: receivable },
+    { x: w / 2, label: t.shippedOrders, value: shipped },
+    { x: w - 46, label: t.invoicedOrders, value: invoiced },
   ];
   const colored = ["var(--accent)", "#38bdf8", "#a78bfa"];
   const bars = nodes
@@ -1488,10 +1514,11 @@ function sankey(flows) {
       const bh = heightOf(n.value);
       const y = top + (usable - bh) / 2;
       return `<rect x="${n.x - barW / 2}" y="${y}" width="${barW}" height="${bh}" rx="4" fill="${colored[i]}" opacity="0.92"/>
-        <text x="${n.x}" y="${h - 22}" class="flow-label" text-anchor="middle">${n.label}</text>
-        <text x="${n.x}" y="${h - 8}" class="flow-value" text-anchor="middle">${fmt(n.value)}</text>`;
+        <text x="${n.x}" y="${h - 26}" class="flow-label" text-anchor="middle">${n.label}</text>
+        <text x="${n.x}" y="${h - 12}" class="flow-value" text-anchor="middle">${fmt(n.value)}</text>`;
     })
     .join("");
+  const rate = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "-");
   const ribbons = nodes
     .slice(0, 2)
     .map((n, i) => {
@@ -1504,10 +1531,15 @@ function sankey(flows) {
       const x2 = next.x - barW / 2;
       const mid = (x1 + x2) / 2;
       const d = `M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2} L${x2} ${y2 + nh} C${mid} ${y2 + nh} ${mid} ${y1 + bh} ${x1} ${y1 + bh} Z`;
-      return `<path d="${d}" fill="${colored[i]}" opacity="0.16"/>`;
+      const pct = rate(next.value, n.value);
+      return `<path d="${d}" fill="${colored[i]}" opacity="0.16"/>
+        <text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 6}" class="flow-rate" text-anchor="middle">${pct}</text>`;
     })
     .join("");
-  return `<svg viewBox="0 0 ${w} ${h}" class="flow" preserveAspectRatio="xMidYMid meet">${ribbons}${bars}</svg>`;
+  return `<div class="flow-wrap">
+    <svg viewBox="0 0 ${w} ${h}" class="flow" preserveAspectRatio="xMidYMid meet">${ribbons}${bars}</svg>
+    <div class="flow-note">${fmt(flows.outstockDocs)} ${t.outstockDocs} · ${fmt(flows.receivableDocs)} ${t.receivableDocs} · ${esc(flows.period)}</div>
+  </div>`;
 }
 
 const COUNTRY_ALIAS = {
