@@ -730,8 +730,8 @@ const DEMO = {
     { 节点: "MPS计划", 分组: "主链", 单据数: 8420, 平均停留天数: 6.4, 超期数: 0, 口径: "计划开工→计划完工", 状态: "已接入", 排序: 2 },
     { 节点: "MRP计划", 分组: "主链", 单据数: 12680, 平均停留天数: 2.1, 超期数: 0, 口径: "MRP计划→生产订单", 状态: "已接入", 排序: 3 },
     { 节点: "生产订单", 分组: "主链", 单据数: 17745, 平均停留天数: 14.7, 超期数: 2875, 口径: "生产订单→产品入库", 状态: "已接入", 排序: 4 },
-    { 节点: "生产领料", 分组: "主链", 单据数: 0, 平均停留天数: 0, 超期数: 0, 口径: "生产领料单（数据量大，待接入）", 状态: "待接入", 排序: 5 },
-    { 节点: "生产汇报", 分组: "主链", 单据数: 0, 平均停留天数: 0, 超期数: 0, 口径: "金蝶未启用生产汇报单", 状态: "待接入", 排序: 6 },
+    { 节点: "生产领料", 分组: "主链", 单据数: 1808194, 平均停留天数: 6.5, 超期数: 0, 口径: "生产订单→首次领料", 状态: "已接入", 排序: 5 },
+    { 节点: "生产汇报", 分组: "主链", 单据数: 53334, 平均停留天数: 0.1, 超期数: 0, 口径: "生产汇报→产品入库", 状态: "已接入", 排序: 6 },
     { 节点: "生产入库", 分组: "主链", 单据数: 16822, 平均停留天数: 0, 超期数: 0, 口径: "产品入库单", 状态: "部分接入", 排序: 7 },
     { 节点: "发货通知", 分组: "主链", 单据数: 12040, 平均停留天数: 1.8, 超期数: 0, 口径: "发货通知→销售出库", 状态: "已接入", 排序: 8 },
     { 节点: "销售出库", 分组: "主链", 单据数: 10015, 平均停留天数: 26.6, 超期数: 3195, 口径: "销售出库→应收单", 状态: "已接入", 排序: 9 },
@@ -2517,6 +2517,12 @@ const OTD_FLOW_STAGE = {
   直接调拨: "仓储",
 };
 
+function otdFlowCount(value) {
+  const n = numOr(value, 0);
+  if (n >= 100000) return `${(n / 10000).toFixed(1)}万`;
+  return fmt(n);
+}
+
 function otdFlowNode(row) {
   const name = String(row["节点"] || "");
   const status = String(row["状态"] || "待接入");
@@ -2525,9 +2531,9 @@ function otdFlowNode(row) {
   const stage = OTD_FLOW_STAGE[name];
   const tone = status === "已接入" ? "is-ok" : status === "部分接入" ? "is-partial" : "is-pending";
   const overdue = numOr(row["超期数"], 0);
-  return `<button class="otd-flow-node ${tone}" ${stage ? `data-flow-stage="${stage}"` : ""} title="${esc(`超期 ${fmt(overdue)} 张 · ${row["口径"] || ""}`)}">
+  return `<button class="otd-flow-node ${tone}" ${stage ? `data-flow-stage="${stage}"` : ""} title="${esc(`超期 ${fmt(overdue)} 张 · 单据 ${fmt(count)} 张 · ${row["口径"] || ""}`)}">
     <span class="fn-name">${esc(name)}</span>
-    <b>${count ? fmt(count) : "—"}</b>
+    <b>${count ? otdFlowCount(count) : "—"}</b>
     <span class="fn-meta">${dwell ? `${dwell.toFixed(1)} 天` : "停留 —"}</span>
     <i class="fn-dot"></i>
   </button>`;
