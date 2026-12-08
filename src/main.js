@@ -121,9 +121,12 @@ const I18N = {
     yoy: "同比",
     mom: "环比",
     share: "占比",
-    region: "客户区域分布",
+    region: "发货区域分布",
     mapChina: "中国",
     mapWorld: "全球",
+    mapCoverage: "地址覆盖",
+    mapSource: "按出库收货地址",
+    shipments: "单",
     heat: "业务时段热力",
     funnel: "履约漏斗",    orders: "销售订单",
     outstock: "销售出库",
@@ -237,9 +240,12 @@ const I18N = {
     yoy: "前年比",
     mom: "前月比",
     share: "構成比",
-    region: "顧客地域分布",
+    region: "出荷地域分布",
     mapChina: "中国",
     mapWorld: "世界",
+    mapCoverage: "住所カバー率",
+    mapSource: "出庫の納品先住所",
+    shipments: "件",
     heat: "時間帯ヒートマップ",
     funnel: "履行ファネル",
     orders: "受注",
@@ -354,9 +360,12 @@ const I18N = {
     yoy: "YoY",
     mom: "MoM",
     share: "Share",
-    region: "Customer regions",
+    region: "Shipping regions",
     mapChina: "China",
     mapWorld: "World",
+    mapCoverage: "Address coverage",
+    mapSource: "by delivery address",
+    shipments: "docs",
     heat: "Activity heatmap",
     funnel: "Fulfilment flow",
     orders: "Sales orders",
@@ -571,10 +580,10 @@ const DEMO = {
     ["重庆", 54, 4], ["陕西", 40, 3], ["广西", 32, 3], ["山西", 22, 2],
   ].map(([省份, 单量, 客户数]) => ({ 省份, 单量, 客户数 })),
   country: [
-    ["中国", 56353, 1696], ["印度", 326, 40], ["韩国", 299, 48], ["巴西", 273, 24],
+    ["中国", 24800, 1696], ["印度", 326, 40], ["韩国", 299, 48], ["巴西", 273, 24],
     ["德国", 267, 26], ["泰国", 153, 21], ["英国", 121, 17], ["美国", 119, 45],
     ["意大利", 96, 14], ["越南", 84, 12], ["俄罗斯", 76, 9], ["墨西哥", 54, 7],
-    ["西班牙", 41, 6], ["波兰", 33, 5], ["土耳其", 28, 4], ["埃及", 18, 3],
+    ["新加坡", 41, 3], ["西班牙", 28, 6], ["波兰", 21, 5], ["土耳其", 18, 4],
   ].map(([国家, 单量, 客户数]) => ({ 国家, 单量, 客户数 })),
   heat: (() => {
     const rows = [];
@@ -1059,6 +1068,10 @@ function compute() {
     .filter((row) => row.country && row.count > 0)
     .sort((a, b) => b.count - a.count);
 
+  const mapTotal = countryRows.reduce((sum, row) => sum + row.count, 0);
+  const mapMatched = regionRows.reduce((sum, row) => sum + row.count, 0);
+  const mapCoverage = mapTotal ? Math.round((mapMatched / mapTotal) * 100) : 0;
+
   const funnel = (() => {
     const sumLast = (rows, key) =>
       rows.slice(-12).reduce((sum, row) => sum + (Number(row[key]) || 0), 0);
@@ -1074,6 +1087,8 @@ function compute() {
     regionRows,
     heatRows,
     countryRows,
+    mapCoverage,
+    mapTotal,
     funnel,
     salesMonth,
     purchaseMonth,
@@ -1694,9 +1709,12 @@ function cockpitHtml() {
           ${panel(t.purchaseTrend + " · " + t.volume, columnChart(m.purchaseMonth.map((r) => ({ label: r.label, count: r.count })), "purchase"), "span-1")}
           ${panel(t.heat, heatmap(m.heatRows), "span-1")}
           ${panel(t.funnel, sankey(m.funnel), "span-1")}`}
-      ${panel(t.region, `<div class="map-toggle">
-           <button data-map="china" class="${state.mapMode !== "world" ? "active" : ""}">${t.mapChina}</button>
-           <button data-map="world" class="${state.mapMode === "world" ? "active" : ""}">${t.mapWorld}</button>
+      ${panel(t.region, `<div class="map-head">
+           <div class="map-toggle">
+             <button data-map="china" class="${state.mapMode !== "world" ? "active" : ""}">${t.mapChina}</button>
+             <button data-map="world" class="${state.mapMode === "world" ? "active" : ""}">${t.mapWorld}</button>
+           </div>
+           <span class="map-note">${t.mapCoverage} ${m.mapCoverage}% · ${fmt(m.mapTotal)} ${t.shipments}${state.mapMode === "world" ? "" : ` · ${t.mapSource}`}</span>
          </div>${state.mapMode === "world" ? worldMap(m.countryRows) : chinaMap(m.regionRows)}`, "span-3")}
     </section>`;
 
