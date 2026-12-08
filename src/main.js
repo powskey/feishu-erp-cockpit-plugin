@@ -58,7 +58,7 @@ const I18N = {
     ops7d: "近 7 天操作",
     avgCost: "平均耗时",
     processTable: "流程优化表",
-    approval: "审批效率",
+    approval: "优化单审批",
     applicant: "申请人排行",
     dept: "部门排行",
     year: "年度分布",
@@ -67,7 +67,7 @@ const I18N = {
     avgDays: "平均处理",
     closedRate: "已闭环",
     slowest: "最长处理",
-    secApproval: "审批效率",
+    secApproval: "优化单审批",
     secApplicant: "申请人",
     secDept: "部门",
     secYear: "年度",
@@ -80,13 +80,13 @@ const I18N = {
     mix: "单据结构",
     org: "组织活跃度",
     partner: "往来单位 Top",
-    audit: "审核效率",
+    audit: "单据审核",
     stock: "库存健康",
     secBiz: "业务脉搏",
     secMix: "单据结构",
     secOrg: "组织",
     secPartner: "往来单位",
-    secAudit: "审核效率",
+    secAudit: "单据审核",
     secStock: "库存健康",
     docs: "单据总量",
     monthDocs: "本月单据",
@@ -97,6 +97,8 @@ const I18N = {
     auditedRate: "已审核率",
     warehouses: "仓库数",
     negStock: "负库存",
+    negStockList: "负库存清单",
+    noNegStock: "没有负库存，库存健康",
     topQty: "库存 Top",
     statusLabel: "单据状态",
     docsUnit: "张",
@@ -136,9 +138,8 @@ const I18N = {
     outstockDocs: "张出库单",
     receivableDocs: "张应收单",
     weekday: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
-    viewOverview: "概览",
     viewBusiness: "经营",
-    viewEfficiency: "效率",
+    viewOps: "运维",
     viewResources: "资源",
   },
   ja: {
@@ -180,7 +181,7 @@ const I18N = {
     ops7d: "直近 7 日操作",
     avgCost: "平均時間",
     processTable: "プロセス改善テーブル",
-    approval: "承認効率",
+    approval: "改善承認",
     applicant: "申請者ランキング",
     dept: "部門ランキング",
     year: "年度分布",
@@ -189,7 +190,7 @@ const I18N = {
     avgDays: "平均処理",
     closedRate: "完了率",
     slowest: "最長処理",
-    secApproval: "承認効率",
+    secApproval: "改善承認",
     secApplicant: "申請者",
     secDept: "部門",
     secYear: "年度",
@@ -202,13 +203,13 @@ const I18N = {
     mix: "伝票構成",
     org: "組織ランキング",
     partner: "取引先 Top",
-    audit: "承認効率",
+    audit: "伝票承認",
     stock: "在庫健全性",
     secBiz: "業務パルス",
     secMix: "伝票構成",
     secOrg: "組織",
     secPartner: "取引先",
-    secAudit: "承認効率",
+    secAudit: "伝票承認",
     secStock: "在庫",
     docs: "伝票数",
     monthDocs: "今月の伝票",
@@ -219,6 +220,8 @@ const I18N = {
     auditedRate: "承認率",
     warehouses: "倉庫数",
     negStock: "マイナス在庫",
+    negStockList: "マイナス在庫一覧",
+    noNegStock: "マイナス在庫なし",
     topQty: "在庫 Top",
     statusLabel: "伝票状態",
     docsUnit: "枚",
@@ -260,9 +263,8 @@ const I18N = {
     outstockDocs: "出庫伝票",
     receivableDocs: "売掛伝票",
     weekday: ["月", "火", "水", "木", "金", "土", "日"],
-    viewOverview: "概要",
     viewBusiness: "経営",
-    viewEfficiency: "効率",
+    viewOps: "運用",
     viewResources: "リソース",
   },
   en: {
@@ -304,7 +306,7 @@ const I18N = {
     ops7d: "Ops · 7d",
     avgCost: "Avg cost",
     processTable: "Process records",
-    approval: "Approval efficiency",
+    approval: "Improvement approval",
     applicant: "Top applicants",
     dept: "Top departments",
     year: "By year",
@@ -313,7 +315,7 @@ const I18N = {
     avgDays: "Avg days",
     closedRate: "Closed",
     slowest: "Slowest",
-    secApproval: "Approval",
+    secApproval: "Improvement",
     secApplicant: "Applicants",
     secDept: "Departments",
     secYear: "Year",
@@ -326,13 +328,13 @@ const I18N = {
     mix: "Document mix",
     org: "Top orgs",
     partner: "Top partners",
-    audit: "Approval efficiency",
+    audit: "Document audit",
     stock: "Inventory health",
     secBiz: "Business pulse",
     secMix: "Document mix",
     secOrg: "Orgs",
     secPartner: "Partners",
-    secAudit: "Approval",
+    secAudit: "Doc audit",
     secStock: "Inventory",
     docs: "Documents",
     monthDocs: "This month",
@@ -343,6 +345,8 @@ const I18N = {
     auditedRate: "Audited",
     warehouses: "Warehouses",
     negStock: "Negative stock",
+    negStockList: "Negative stock list",
+    noNegStock: "No negative stock",
     topQty: "Top quantities",
     statusLabel: "Doc status",
     docsUnit: "docs",
@@ -384,9 +388,8 @@ const I18N = {
     outstockDocs: "delivery docs",
     receivableDocs: "receivable docs",
     weekday: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-    viewOverview: "Overview",
     viewBusiness: "Business",
-    viewEfficiency: "Efficiency",
+    viewOps: "Operations",
     viewResources: "Resources",
   },
 };
@@ -450,7 +453,7 @@ const DEFAULTS = {
 
 const state = {
   mode: sdkReady ? dash.state : "View",
-  view: "overview",
+  view: "business",
   mapMode: "china",
   config: { dataConditions: [], customConfig: {} },
   theme: null,
@@ -962,7 +965,9 @@ function compute() {
     warehouse: String(row["仓库"] || "-"),
     qty: Number(row["数量"]) || 0,
   }));
-  const negStock = inventories.filter((row) => row.qty < 0).length;
+  const allNegative = inventories.filter((row) => row.qty < 0).sort((a, b) => a.qty - b.qty);
+  const negStock = allNegative.length;
+  const negStockRows = allNegative.slice(0, 8);
   const warehouses = new Set(inventories.map((row) => row.warehouse)).size;
   const topQty = [...inventories]
     .sort((a, b) => b.qty - a.qty)
@@ -1146,6 +1151,7 @@ function compute() {
     countByType: Object.fromEntries(docTypes.map((d) => [d.label, d.count])),
     stockItems: inventories.length,
     negStock,
+    negStockRows,
     warehouses,
     topQty,
     warehouseDist,
@@ -1618,6 +1624,21 @@ function worldMap(rows) {
   </div>`;
 }
 
+function negList(items) {
+  if (!items.length) {
+    return `<div class="neg-empty"><span class="ok-dot"></span>${t.noNegStock}</div>`;
+  }
+  return `<div class="neg-list">${items
+    .map(
+      (row) => `<div class="neg-row">
+        <span class="neg-item" title="${esc(row.item)}">${esc(row.item)}</span>
+        <span class="neg-wh">${esc(row.warehouse)}</span>
+        <b class="neg-qty">${fmt(row.qty)}</b>
+      </div>`
+    )
+    .join("")}</div>`;
+}
+
 function panel(title, body, extraClass = "") {
   return `<section class="panel ${extraClass}">
     <header class="panel-head"><h2>${esc(title)}</h2></header>
@@ -1659,13 +1680,12 @@ function mvpHtml(items) {
     .join("")}</ol>`;
 }
 
-const VIEWS = ["overview", "business", "efficiency", "resources"];
+const VIEWS = ["business", "ops", "resources"];
 
 function viewTabs(current) {
   const labels = {
-    overview: t.viewOverview,
     business: t.viewBusiness,
-    efficiency: t.viewEfficiency,
+    ops: t.viewOps,
     resources: t.viewResources,
   };
   return `<nav class="view-tabs">${VIEWS.map(
@@ -1677,16 +1697,16 @@ function cockpitHtml() {
   const c = cfg();
   const m = compute();
   const sections = c.sections;
-  const view = VIEWS.includes(state.view) ? state.view : "overview";
+  const view = VIEWS.includes(state.view) ? state.view : "business";
   const avgCost = m.avgCost >= 1000 ? `${(m.avgCost / 1000).toFixed(1)}s` : `${Math.round(m.avgCost)}ms`;
 
   const businessKpis = `<section class="kpi-strip">
     ${kpiCard(t.docs, fmt(m.docs), t.docsUnit, `${t.monthDocs} ${fmt(m.thisMonth)}`)}
     ${kpiCard(t.salesDocs, fmt(m.countByType["销售订单"] || 0), t.docsUnit, t.cumulative)}
     ${kpiCard(t.purchaseDocs, fmt(m.countByType["采购订单"] || 0), t.docsUnit, t.cumulative)}
-    ${kpiCard(t.avgAudit, m.avgAuditHours.toFixed(1), "h", `${Math.round(m.auditedRate * 100)}% ${t.auditedRate}`)}
     ${kpiCard(t.customers, fmt(m.customerCount), "", "")}
     ${kpiCard(t.activeOrgs, fmt(m.activeOrgs), "个", `${t.activeDays} ${fmt(m.activeDays)}`)}
+    ${kpiCard(t.latestMonth, fmt(m.latestSales.count), t.docsUnit, `${m.latestSales.label}${m.yoy != null ? ` · ${t.yoy} ${(m.yoy * 100).toFixed(1)}%` : ""}`)}
   </section>`;
 
   const opsKpis = `<section class="kpi-strip">
@@ -1695,14 +1715,14 @@ function cockpitHtml() {
     ${kpiCard(t.schedules, fmt(m.schedules), "个")}
     ${kpiCard(t.closeBlocked, fmt(m.closeBlocked), "项")}
     ${kpiCard(t.ops7d, fmt(m.recentLogs), "次")}
-    ${kpiCard(t.avgCost, avgCost, "", `${fmt(m.logs)} logs`)}
+    ${kpiCard(t.avgAudit, m.avgAuditHours.toFixed(1), "h", `${Math.round(m.auditedRate * 100)}% ${t.auditedRate}`)}
   </section>`;
 
   const stockKpis = `<section class="kpi-strip">
     ${kpiCard(t.stockItems, fmt(m.stockItems), "个", `${t.warehouses} ${fmt(m.warehouses)}`)}
     ${kpiCard(t.negStock, fmt(m.negStock), "项")}
-    ${kpiCard(t.schedules, fmt(m.schedules), "个")}
     ${kpiCard(t.users, fmt(m.users), "人", `${t.normal} ${fmt(m.active)}`)}
+    ${kpiCard(t.schedules, fmt(m.schedules), "个")}
   </section>`;
 
   const overview = `
@@ -1739,8 +1759,8 @@ function cockpitHtml() {
         : `${panel(t.salesTrend + " · " + t.volume, columnChart(m.salesMonth.map((r) => ({ label: r.label, count: r.count })), "sales", true), "span-2")}
           ${panel(t.orgSplit, metricBars(m.latestOrg, c.showMoney, t.empty), "span-1")}
           ${panel(t.purchaseTrend + " · " + t.volume, columnChart(m.purchaseMonth.map((r) => ({ label: r.label, count: r.count })), "purchase"), "span-1")}
-          ${panel(t.heat, heatmap(m.heatRows), "span-1")}
-          ${panel(t.funnel, sankey(m.funnel), "span-1")}`}
+          ${panel(t.funnel, sankey(m.funnel), "span-1")}
+          ${panel(t.partner, metricBars(m.topPartners.slice(0, 5), c.showMoney, t.empty), "span-1")}`}
       ${panel(t.region, `<div class="map-head">
            <div class="map-toggle">
              <button data-map="china" class="${state.mapMode !== "world" ? "active" : ""}">${t.mapChina}</button>
@@ -1748,16 +1768,22 @@ function cockpitHtml() {
            </div>
            <span class="map-note">${t.mapCoverage} ${m.mapCoverage}% · ${fmt(m.mapTotal)} ${t.shipments}${state.mapMode === "world" ? "" : ` · ${t.mapSource}`}</span>
          </div>${state.mapMode === "world" ? worldMap(m.countryRows) : chinaMap(m.regionRows)}`, "span-3")}
+      ${panel(t.heat, heatmap(m.heatRows), "span-2")}
+      ${panel(t.mix, bars(m.docTypes, t.empty), "span-1")}
     </section>`;
 
-  const efficiency = `
+  const ops = `
+    ${sections.analytics ? `<section class="hero">${heroHtml(m, c)}</section>` : ""}
     ${opsKpis}
     <section class="grid">
+      ${panel(t.closeProgress, closeProgress(m.closeModules), "span-2")}
+      ${panel(t.userStatus, donut(m.active, m.disabled), "span-1")}
       ${panel(t.trend, areaChart(m.trend), "span-2")}
       ${panel(t.topOps, bars(m.topOps, t.empty), "span-1")}
       ${panel(t.subsystems, bars(m.subsystems, t.empty), "span-1")}
+      ${panel(t.audit, auditHtml(m), "span-1")}
       ${panel(t.approval, approvalHtml(m), "span-1")}
-      ${panel(t.mvp, mvpHtml(m.mvps), "span-1")}
+      ${panel(t.mvp, mvpHtml(m.mvps), "span-2")}
       ${panel(t.applicant, bars(m.applicants.slice(0, 5), t.empty), "span-1")}
       ${panel(t.dept, bars(m.depts.slice(0, 5), t.empty), "span-1")}
       ${panel(t.year, bars(m.years, t.empty), "span-1")}
@@ -1767,13 +1793,13 @@ function cockpitHtml() {
   const resources = `
     ${stockKpis}
     <section class="grid">
-      ${panel(t.stock, bars(m.warehouseDist.slice(0, 5), t.empty), "span-1")}
+      ${panel(t.stock, bars(m.warehouseDist.slice(0, 5), t.empty), "span-2")}
       ${panel(t.topQty, bars(m.topQty.slice(0, 5), t.empty), "span-1")}
       ${panel(t.userStatus, donut(m.active, m.disabled), "span-1")}
-      ${panel(t.partner, metricBars(m.topPartners.slice(0, 5), c.showMoney, t.empty), "span-1")}
+      ${panel(t.negStockList, negList(m.negStockRows), "span-2")}
     </section>`;
 
-  const body = { overview, business, efficiency, resources }[view];
+  const body = { business, ops, resources }[view];
 
   return `<div class="cockpit">
     <header class="cockpit-head">
