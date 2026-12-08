@@ -2849,18 +2849,22 @@ const OTD_NODE_DOC_META = {
   生产订单: {
     source: "productionDetail",
     filter: "销售订单号",
+    fallback: true,
     cols: ["生产订单号", "物料编码", "计划数量", "入库数量", "实际开工", "实际完工", "交付进度", "预警"],
     fields: ["生产订单号", "物料编码", "计划数量", "入库数量", "实际开工", "实际完工", "交付进度", "预警"],
     widths: [17, 14, 11, 11, 13, 13, 11, 10],
+    note: "生产订单未关联销售订单时，展示最新生产单据",
   },
   生产领料: { source: null, note: "生产领料单明细未接入，当前只统计单据数" },
   生产汇报: { source: null, note: "生产汇报单明细未接入" },
   生产入库: {
     source: "productionDetail",
     filter: "销售订单号",
+    fallback: true,
     cols: ["生产订单号", "物料编码", "入库数量", "实际完工", "制造周期天数", "交付进度", "预警"],
     fields: ["生产订单号", "物料编码", "入库数量", "实际完工", "制造周期天数", "交付进度", "预警"],
     widths: [18, 15, 12, 14, 14, 14, 13],
+    note: "生产订单未关联销售订单时，展示最新生产单据",
   },
   发货通知单: {
     source: "storageDetail",
@@ -2971,11 +2975,21 @@ async function openOtdNodeDocs(name) {
   let sourceRows = cachedRows || (meta.source ? data[meta.source] || [] : []);
   const totalRows = sourceRows.length;
   let rows = sourceRows;
+  let matchCount = rows.length;
+  let usedFallback = false;
   if (meta.filter && state.otdSelected) {
-    rows = rows.filter((row) => String(row[meta.filter] || "") === state.otdSelected);
+    const matched = rows.filter((row) => String(row[meta.filter] || "") === state.otdSelected);
+    matchCount = matched.length;
+    if (matched.length) rows = matched;
+    else if (meta.fallback) {
+      rows = sourceRows;
+      usedFallback = true;
+    } else {
+      rows = matched;
+    }
   }
   rows = rows.slice(0, 20);
-  const canLoadMore = Boolean(!cachedRows && meta.source && meta.filter && state.otdSelected && rows.length === 0 && sdkReady);
+  const canLoadMore = Boolean(!cachedRows && meta.source && meta.filter && state.otdSelected && matchCount === 0 && !usedFallback && sdkReady);
   const body = canLoadMore
     ? `<div class="otd-doc-empty">正在加载更多单据明细…</div>`
     : meta.source
@@ -2983,6 +2997,9 @@ async function openOtdNodeDocs(name) {
         ? otdDocTable(meta, rows)
         : `<div class="otd-doc-empty">${state.otdSelected ? `当前订单 ${esc(state.otdSelected)} 在该节点暂无单据` : "当前没有可展示的单据"}</div>`
       : `<div class="otd-doc-empty">${esc(meta.note || "该节点明细待接入")}</div>`;
+  const noteText = usedFallback
+    ? "当前订单未匹配到明细，已展示最新单据；生产订单与销售订单关联待补"
+    : meta.note || "单据明细为当前插件加载的样本，非全量导出";
   const overlay = document.createElement("div");
   overlay.id = "otd-node-doc";
   overlay.className = "otd-drawer-overlay";
@@ -2995,10 +3012,10 @@ async function openOtdNodeDocs(name) {
       <div class="otd-doc-meta">
         <span><i>当前订单</i><b>${esc(state.otdSelected || "全部")}</b></span>
         <span><i>节点全量单据</i><b>${fmt(count)} 张</b></span>
-        <span><i>明细样本</i><b>${totalRows} 条${meta.filter && state.otdSelected ? `，匹配 ${rows.length} 条` : ""}</b></span>
+        <span><i>明细样本</i><b>${totalRows} 条${meta.filter && state.otdSelected ? `，匹配 ${matchCount} 条${usedFallback ? "，展示最新" : ""}` : ""}</b></span>
       </div>
       ${body}
-      <div class="otd-doc-note">${esc(meta.note || "单据明细为当前插件加载的样本，非全量导出")}</div>
+      <div class="otd-doc-note">${esc(noteText)}</div>
       <div class="otd-doc-actions">
         ${stage ? `<button class="otd-analysis-btn" id="otd-doc-stage">进入${stage}阶段看板 →</button>` : ""}
       </div>
