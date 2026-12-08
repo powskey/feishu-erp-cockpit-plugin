@@ -2861,7 +2861,6 @@ function otdNodeCard(rows) {
       </div>
       ${otdOrderFlow(row)}
     </div>
-    ${otdLateTable(otdLateRows())}
   </section>`;
 }
 
@@ -2923,7 +2922,6 @@ function renderOtdPage() {
   const shippedDays = timelineRow && timelineRow.shipDate ? daysBetween(timelineRow.orderDate, timelineRow.shipDate) : null;
   const scope = otdHasFilters() ? "筛选结果 · 订单明细样本" : "近 12 个月";
   const funnel = otdFunnelBars(metrics);
-  const lateRows = otdLateRows();
   app.innerHTML = `<div class="otd-app">
     <div class="otd-canvas">
       ${state.error ? `<div class="otd-error">数据读取失败：${esc(state.error)} · 已加载 ${esc((state.tableNames || []).length)} 张表</div>` : ""}
