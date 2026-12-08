@@ -480,6 +480,7 @@ const DEFAULTS = {
     otdMonth: "agg_otd_month",
     otdLate: "agg_otd_late",
     otdOrder: "agg_otd_order",
+    otdFlow: "agg_otd_flow",
     purchaseDetail: "采购订单明细",
     planDetail: "计划明细",
     productionDetail: "制造明细",
@@ -721,6 +722,27 @@ const DEMO = {
     { 阶段: "制造", 平均天数: 14.7, 目标天数: 25, 达成率: 83.8, 覆盖率: 94.8, 基数: 17745, 指标口径: "生产订单→完工≤25天占比", 数据来源: "PRD_MO", 状态: "已接入" },
     { 阶段: "仓储", 平均天数: 17.5, 目标天数: 18, 达成率: 68.1, 覆盖率: 52.4, 基数: 10015, 指标口径: "订单→出库≤18天占比", 数据来源: "SAL_SaleOrder + SAL_OUTSTOCK", 状态: "已接入" },
     { 阶段: "结算", 平均天数: 26.6, 目标天数: 7, 达成率: 1.6, 覆盖率: 90.7, 基数: 9818, 指标口径: "出库→开票≤7天占比 12.0%；回款比例 1.6%", 数据来源: "SAL_OUTSTOCK + AR_Receivable + AR_RECEIVEBILL", 状态: "已接入" },
+  ],
+  otdFlow: [
+    { 节点: "销售订单", 分组: "主链", 单据数: 19106, 平均停留天数: 11.6, 超期数: 9021, 口径: "订单→发货通知", 状态: "已接入", 排序: 1 },
+    { 节点: "MPS计划", 分组: "主链", 单据数: 8420, 平均停留天数: 6.4, 超期数: 0, 口径: "计划开工→计划完工", 状态: "已接入", 排序: 2 },
+    { 节点: "MRP计划", 分组: "主链", 单据数: 12680, 平均停留天数: 2.1, 超期数: 0, 口径: "MRP计划→生产订单", 状态: "已接入", 排序: 3 },
+    { 节点: "生产订单", 分组: "主链", 单据数: 17745, 平均停留天数: 14.7, 超期数: 2875, 口径: "生产订单→产品入库", 状态: "已接入", 排序: 4 },
+    { 节点: "生产领料", 分组: "主链", 单据数: 0, 平均停留天数: 0, 超期数: 0, 口径: "生产领料单（数据量大，待接入）", 状态: "待接入", 排序: 5 },
+    { 节点: "生产汇报", 分组: "主链", 单据数: 0, 平均停留天数: 0, 超期数: 0, 口径: "金蝶未启用生产汇报单", 状态: "待接入", 排序: 6 },
+    { 节点: "生产入库", 分组: "主链", 单据数: 16822, 平均停留天数: 0, 超期数: 0, 口径: "产品入库单", 状态: "部分接入", 排序: 7 },
+    { 节点: "发货通知", 分组: "主链", 单据数: 12040, 平均停留天数: 1.8, 超期数: 0, 口径: "发货通知→销售出库", 状态: "已接入", 排序: 8 },
+    { 节点: "销售出库", 分组: "主链", 单据数: 10015, 平均停留天数: 26.6, 超期数: 3195, 口径: "销售出库→应收单", 状态: "已接入", 排序: 9 },
+    { 节点: "应收单", 分组: "主链", 单据数: 17594, 平均停留天数: 0, 超期数: 0, 口径: "应收单", 状态: "部分接入", 排序: 10 },
+    { 节点: "销售发票", 分组: "主链", 单据数: 9818, 平均停留天数: 0, 超期数: 0, 口径: "按应收开票状态统计", 状态: "部分接入", 排序: 11 },
+    { 节点: "采购申请", 分组: "采购", 单据数: 3280, 平均停留天数: 2.6, 超期数: 0, 口径: "采购申请→采购订单", 状态: "已接入", 排序: 12 },
+    { 节点: "采购订单", 分组: "采购", 单据数: 15373, 平均停留天数: 10.9, 超期数: 5965, 口径: "采购订单→收料通知", 状态: "已接入", 排序: 13 },
+    { 节点: "收料通知", 分组: "采购", 单据数: 9860, 平均停留天数: 1.4, 超期数: 0, 口径: "收料通知→采购入库", 状态: "已接入", 排序: 14 },
+    { 节点: "采购入库", 分组: "采购", 单据数: 8240, 平均停留天数: 0, 超期数: 0, 口径: "采购入库单", 状态: "部分接入", 排序: 15 },
+    { 节点: "退货通知", 分组: "逆向", 单据数: 612, 平均停留天数: 1.1, 超期数: 0, 口径: "退货通知→销售退货", 状态: "已接入", 排序: 16 },
+    { 节点: "销售退货", 分组: "逆向", 单据数: 578, 平均停留天数: 0, 超期数: 0, 口径: "销售退货单", 状态: "部分接入", 排序: 17 },
+    { 节点: "调拨申请", 分组: "调拨", 单据数: 420, 平均停留天数: 2.2, 超期数: 0, 口径: "调拨申请→直接调拨", 状态: "已接入", 排序: 18 },
+    { 节点: "直接调拨", 分组: "调拨", 单据数: 398, 平均停留天数: 0, 超期数: 0, 口径: "直接调拨单", 状态: "部分接入", 排序: 19 },
   ],
   otdLate: [
     { 订单号: "XD-260915-0021", 客户: "南方电气", 承诺交期: "2026-09-20", 实际出库: "2026-10-28", 超期天数: 38, 状态: "延误" },
@@ -1110,12 +1132,13 @@ async function loadData() {
       state.data = DEMO;
       state.otdOrders = mapOtdOrders(DEMO.otdOrder);
     } else {
-      const [otdKpi, otdStage, otdMonth, otdLate, otdOrder, purchaseDetail, planDetail, productionDetail, storageDetail, settlementDetail, inventory, salesMonth, purchaseMonth, outstockMonth, receivableMonth, inspectionDetail, aggReturn, returnDetail, turnover, inventoryAge, inventoryAgeDetail, kitting, kittingDetail, loss, lossDetail] = await Promise.all([
+      const [otdKpi, otdStage, otdMonth, otdLate, otdOrder, otdFlow, purchaseDetail, planDetail, productionDetail, storageDetail, settlementDetail, inventory, salesMonth, purchaseMonth, outstockMonth, receivableMonth, inspectionDetail, aggReturn, returnDetail, turnover, inventoryAge, inventoryAgeDetail, kitting, kittingDetail, loss, lossDetail] = await Promise.all([
         readTableByName(c.tables.otdKpi),
         readTableByName(c.tables.otdStage),
         readTableByName(c.tables.otdMonth, 100),
         readTableByName(c.tables.otdLate),
         readTableByName(c.tables.otdOrder),
+        readTableByName(c.tables.otdFlow, 100),
         readTableByName(c.tables.purchaseDetail, 200),
         readTableByName(c.tables.planDetail, 200),
         readTableByName(c.tables.productionDetail, 200),
@@ -1146,6 +1169,7 @@ async function loadData() {
         otdMonth,
         otdLate,
         otdOrder,
+        otdFlow,
         purchaseDetail,
         planDetail,
         productionDetail,
@@ -2446,6 +2470,115 @@ function otdStageValue(meta, metrics) {
   };
 }
 
+function otdHeroMetrics(metrics) {
+  const cover = metrics.orders ? (metrics.delivered / metrics.orders) * 100 : 0;
+  const bill = metrics.delivered ? (metrics.invoiced / metrics.delivered) * 100 : 0;
+  const late = metrics.filtered
+    ? metrics.lateCount
+    : Math.round(metrics.orders * (100 - metrics.onTimeRate) / 100);
+  const tiles = [
+    ["准时交付率", metrics.onTimeRate.toFixed(1), "%", `超期 ${fmt(late)} 张`, metrics.onTimeRate >= 90 ? "ok" : metrics.onTimeRate >= 70 ? "warn" : "bad"],
+    ["平均超期", metrics.avgDelay.toFixed(1), "天", "仅统计已超期订单", metrics.avgDelay <= 7 ? "ok" : metrics.avgDelay <= 15 ? "warn" : "bad"],
+    ["已交付", fmt(metrics.delivered), "张", `覆盖率 ${cover.toFixed(1)}%`, cover >= 80 ? "ok" : "warn"],
+    ["已开票", fmt(metrics.invoiced), "张", `开票率 ${bill.toFixed(1)}%`, bill >= 80 ? "ok" : "warn"],
+  ];
+  return `<div class="otd-hero-metrics">${tiles
+    .map(
+      ([label, value, unit, note, tone]) => `<div class="otd-hero-metric is-${tone}">
+        <div class="l">${label}</div>
+        <div class="v">${value}<small>${unit}</small></div>
+        <div class="n">${note}</div>
+      </div>`
+    )
+    .join("")}</div>`;
+}
+
+const OTD_FLOW_STAGE = {
+  销售订单: "营销",
+  MPS计划: "计划",
+  MRP计划: "计划",
+  生产订单: "制造",
+  生产领料: "制造",
+  生产汇报: "制造",
+  生产入库: "制造",
+  发货通知: "仓储",
+  销售出库: "仓储",
+  应收单: "结算",
+  销售发票: "结算",
+  采购申请: "采购",
+  采购订单: "采购",
+  收料通知: "采购",
+  采购入库: "采购",
+  退货通知: "仓储",
+  销售退货: "仓储",
+  调拨申请: "仓储",
+  直接调拨: "仓储",
+};
+
+function otdFlowNode(row) {
+  const name = String(row["节点"] || "");
+  const status = String(row["状态"] || "待接入");
+  const count = numOr(row["单据数"], 0);
+  const dwell = numOr(row["平均停留天数"], 0);
+  const stage = OTD_FLOW_STAGE[name];
+  const tone = status === "已接入" ? "is-ok" : status === "部分接入" ? "is-partial" : "is-pending";
+  const overdue = numOr(row["超期数"], 0);
+  return `<button class="otd-flow-node ${tone}" ${stage ? `data-flow-stage="${stage}"` : ""} title="${esc(`超期 ${fmt(overdue)} 张 · ${row["口径"] || ""}`)}">
+    <span class="fn-name">${esc(name)}</span>
+    <b>${count ? fmt(count) : "—"}</b>
+    <span class="fn-meta">${dwell ? `${dwell.toFixed(1)} 天` : "停留 —"}</span>
+    <i class="fn-dot"></i>
+  </button>`;
+}
+
+function otdFlowStrip() {
+  const stage = otdRowsToMap(state.data && state.data.otdStage, "阶段");
+  const order = ["营销", "计划", "采购", "制造", "仓储", "结算"];
+  return `<div class="otd-flow-stages">${order
+    .map((name) => {
+      const row = stage[name] || {};
+      const rate = numOr(row["达成率"], 0);
+      const tone = rate < 60 ? "bad" : rate < 90 ? "warn" : "ok";
+      return `<span><i>${name}</i><b>${numOr(row["平均天数"], 0).toFixed(1)}天</b><em class="${tone}">${rate.toFixed(0)}%</em></span>`;
+    })
+    .join("")}</div>`;
+}
+
+function otdFlowCard() {
+  const rows = ((state.data && state.data.otdFlow) || []).slice().sort((a, b) => numOr(a["排序"], 0) - numOr(b["排序"], 0));
+  const lanes = [
+    ["主链", "主链", ""],
+    ["采购", "采购支链", " is-branch"],
+    ["逆向", "逆向", ""],
+    ["调拨", "调拨", ""],
+  ];
+  return `<section class="otd-card otd-flow-card">
+    <div class="otd-card-head">
+      <h2>订单全流程 <span class="otd-scope">近 12 个月 · 真实单据链路</span></h2>
+      <div class="otd-flow-legend">
+        <span><i class="ok"></i>已接入</span>
+        <span><i class="partial"></i>部分接入</span>
+        <span><i class="pending"></i>待接入</span>
+      </div>
+    </div>
+    ${otdFlowStrip()}
+    ${
+      rows.length
+        ? lanes
+            .map(([group, label, cls]) => {
+              const nodes = rows.filter((row) => String(row["分组"]) === group);
+              if (!nodes.length) return "";
+              return `<div class="otd-flow-lane${cls}">
+                <span class="otd-flow-lane-label">${label}</span>
+                <div class="otd-flow-track">${nodes.map(otdFlowNode).join(`<span class="otd-flow-arrow">›</span>`)}</div>
+              </div>`;
+            })
+            .join("")
+        : `<div class="otd-empty">流程节点待灌数</div>`
+    }
+  </section>`;
+}
+
 function otdStageCards(metrics) {
   return `<div class="otd-stages">${OTD_STAGE_META.map((meta, index) => {
     const divider = index % 3 === 2 ? "" : " with-divider";
@@ -2526,7 +2659,7 @@ function otdTableRows(rows) {
 function otdTable(rows, limit = 6) {
   if (!rows.length) return `<div class="otd-empty">暂无符合条件的订单</div>`;
   return `<div class="otd-table-wrap"><table class="otd-table otd-table-track">
-    <colgroup><col style="width:16%"/><col style="width:12%"/><col style="width:11%"/><col style="width:10%"/><col style="width:10%"/><col style="width:10%"/><col style="width:10%"/><col style="width:8%"/><col style="width:6%"/><col style="width:7%"/></colgroup>
+    <colgroup><col style="width:15%"/><col style="width:12%"/><col style="width:13%"/><col style="width:10%"/><col style="width:10%"/><col style="width:10%"/><col style="width:10%"/><col style="width:8%"/><col style="width:6%"/><col style="width:6%"/></colgroup>
     <thead><tr>
       <th>订单号</th><th>客户</th><th>公司</th><th>订单日期</th><th>承诺交期</th>
       <th>出库日期</th><th>开票日期</th><th>当前节点</th><th>超期</th><th>状态</th>
@@ -2689,8 +2822,10 @@ function renderOtdPage() {
             <div>达成率：${reach}%</div>
           </div>
         </div>
-        ${otdStageCards(metrics)}
+        ${otdHeroMetrics(metrics)}
       </section>
+
+      ${otdFlowCard()}
 
       <section class="otd-row">
         <div class="otd-card otd-card-funnel">
@@ -3087,7 +3222,7 @@ function otdDrillThird(stage, baseRows, orderRows) {
   if (stage === "营销") return otdDrillTreemap(orderRows);
   if (stage === "计划") {
     const rows = (state.data && state.data.turnover) || [];
-    if (rows.length) return otdAnalysisTurnover(rows);
+    if (rows.length) return otdAnalysisTurnover(rows, true);
   }
   if (stage === "采购") {
     const rows = (state.data && state.data.aggReturn) || [];
@@ -3521,6 +3656,16 @@ function renderOtdDrill(stage) {
       renderCockpit();
     });
   });
+  app.querySelectorAll("[data-flow-stage]").forEach((node) => {
+    node.addEventListener("click", () => {
+      const stage = node.getAttribute("data-flow-stage");
+      if (!stage) return;
+      state.otdDrill = stage;
+      state.otdAnalysis = "";
+      state.otdDrillFilter = "";
+      renderCockpit();
+    });
+  });
   const analysisBtn = document.getElementById("otd-analysis-btn");
   if (analysisBtn) analysisBtn.addEventListener("click", openAnalysisDrawer);
   if (sdkReady) dash.setRendered().catch(() => {});
@@ -3789,7 +3934,7 @@ function otdAnalysisReturn(rows) {
   }
   const months = [...map.keys()].sort().slice(-12);
   if (!months.length) return `<div class="otd-empty">暂无退货数据</div>`;
-  const max = Math.max(...months.map((month) => types.reduce((sum, type) => sum + (map.get(month)[type] || 0), 0)), 1);
+  const max = Math.max(...months.map((month) => Math.max(...types.map((type) => map.get(month)[type] || 0))), 1);
   return `<div class="otd-profit-chart">${months
     .map((month) => {
       const item = map.get(month);
@@ -3805,12 +3950,23 @@ function otdAnalysisReturn(rows) {
     .join(" ")} · 单量按单据去重</div>`;
 }
 
-function otdAnalysisTurnover(rows) {
+function otdAnalysisTurnover(rows, compact = false) {
   const map = new Map(rows.map((row) => [String(row["指标"]), numOr(row["数值"], 0)]));
   const days = map.get("成品周转天数（汇总）") || map.get("周转天数（汇总）") || map.get("周转天数（中位）") || 0;
   const materials = map.get("有出库物料数") || map.get("可计算物料数") || 0;
   const noOut = map.get("无出库物料数") || 0;
+  const stock = map.get("成品库存数量") || map.get("库存数量") || 0;
+  const out = map.get("近12个月出库数量") || 0;
+  const coverage = map.get("入库日期覆盖率") || 0;
+  const stats = compact
+    ? ""
+    : `<div class="otd-turnover-stats">
+      <div><span>成品库存</span><b>${money(stock)}</b></div>
+      <div><span>近12个月出库</span><b>${money(out)}</b></div>
+      <div><span>入库日期覆盖</span><b>${coverage.toFixed(1)}%</b></div>
+    </div>`;
   return `${otdDrillGauge(days.toFixed(1), "天", "成品库存 / 日均销售出库 · 基本单位汇总", Math.min(100, (days / 365) * 100))}
+    ${stats}
     <div class="otd-drill-legend">有出库物料 ${fmt(materials)} 个 · 无出库物料 ${fmt(noOut)} 个 · 明细见「周转指标」</div>`;
 }
 
@@ -3954,7 +4110,7 @@ function otdAnalysisTable(type, rows) {
     return: {
       cols: ["类型", "单据号", "日期", "往来单位", "物料", "数量"],
       fields: ["类型", "单据号", "日期", "往来单位", "物料", "数量"],
-      widths: [11, 23, 15, 20, 17, 14],
+      widths: [12, 20, 17, 18, 17, 16],
     },
     turnover: {
       cols: ["指标", "数值", "口径"],
@@ -4141,7 +4297,7 @@ function renderAnalysis(key) {
       ${
         meta.source
           ? `<section class="otd-analysis-body">
-              <div class="otd-analysis-card">
+              <div class="otd-analysis-card${meta.chart === "turnover" ? " otd-analysis-card--gauge" : ""}">
                 <div class="head"><h3>${meta.chartTitle}</h3><span>${periodLabel} · 明细样本</span></div>
                 ${chart}
               </div>
@@ -4320,6 +4476,31 @@ function render() {
   else renderCockpit();
 }
 
+function renderBootSkeleton() {
+  document.body.classList.add("otd-light");
+  app.innerHTML = `<div class="otd-app otd-boot">
+    <div class="otd-canvas">
+      <header class="otd-header">
+        <div class="otd-heading"><h1>OTD 全生命周期</h1></div>
+        <div class="otd-skeleton-filters"><i></i><i></i><i></i></div>
+      </header>
+      <section class="otd-hero">
+        <div class="otd-skeleton-hero"></div>
+        <div class="otd-skeleton-metrics">${Array.from({ length: 4 }, () => `<i></i>`).join("")}</div>
+      </section>
+      <section class="otd-skeleton-flow">
+        <div class="otd-skeleton-flow-line"></div>
+        <div class="otd-skeleton-flow-nodes">${Array.from({ length: 11 }, () => `<i></i>`).join("")}</div>
+      </section>
+      <section class="otd-row">
+        <div class="otd-skeleton-card"></div>
+        <div class="otd-skeleton-card"></div>
+      </section>
+      <section class="otd-skeleton-card otd-skeleton-wide"></section>
+    </div>
+  </div>`;
+}
+
 async function init() {
   if (sdkReady) {
     try {
@@ -4343,7 +4524,15 @@ async function init() {
       state.error = String(error);
     }
   }
-  await loadData();
+  if (state.mode === "Config" || state.mode === "Create") {
+    await loadData();
+  } else {
+    renderBootSkeleton();
+    const started = Date.now();
+    await loadData();
+    const remain = 480 - (Date.now() - started);
+    if (remain > 0) await new Promise((resolve) => setTimeout(resolve, remain));
+  }
   render();
 }
 
