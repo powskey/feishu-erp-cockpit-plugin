@@ -477,6 +477,7 @@ const DEFAULTS = {
     funnel: "agg_funnel",
     otdKpi: "agg_otd_kpi",
     otdStage: "agg_otd_stage",
+    otdMonth: "agg_otd_month",
     otdLate: "agg_otd_late",
     otdOrder: "agg_otd_order",
     purchaseDetail: "采购订单明细",
@@ -1016,9 +1017,10 @@ async function loadData() {
       state.data = DEMO;
       state.otdOrders = mapOtdOrders(DEMO.otdOrder);
     } else {
-      const [otdKpi, otdStage, otdLate, otdOrder, purchaseDetail, planDetail, productionDetail, storageDetail, settlementDetail, inventory, salesMonth, purchaseMonth, outstockMonth, receivableMonth, inspectionDetail] = await Promise.all([
+      const [otdKpi, otdStage, otdMonth, otdLate, otdOrder, purchaseDetail, planDetail, productionDetail, storageDetail, settlementDetail, inventory, salesMonth, purchaseMonth, outstockMonth, receivableMonth, inspectionDetail] = await Promise.all([
         readTableByName(c.tables.otdKpi),
         readTableByName(c.tables.otdStage),
+        readTableByName(c.tables.otdMonth, 100),
         readTableByName(c.tables.otdLate),
         readTableByName(c.tables.otdOrder),
         readTableByName(c.tables.purchaseDetail, 200),
@@ -1039,6 +1041,7 @@ async function loadData() {
       state.data = {
         otdKpi,
         otdStage,
+        otdMonth,
         otdLate,
         otdOrder,
         purchaseDetail,
@@ -2864,6 +2867,8 @@ function otdDrillFirst(stage, baseRows, orderRows) {
     return monthly.length ? otdDrillComboSeries(monthly, "订单数") : otdDrillCombo(orderRows);
   }
   if (stage === "计划") {
+    const rows = ((state.data && state.data.otdMonth) || []).filter((row) => row["阶段"] === "计划");
+    if (rows.length) return otdDrillComboSeries(rows, "计划排程");
     return base.length ? otdDrillComboField(base, "生产订单日期", "计划排程") : `<div class="otd-empty">明细表待灌数</div>`;
   }
   if (stage === "采购") {
@@ -2871,6 +2876,8 @@ function otdDrillFirst(stage, baseRows, orderRows) {
     return rows.length ? otdDrillComboSeries(rows, "采购订单数 · 金额已隐藏") : base.length ? otdDrillComboField(base, "采购日期", "采购订单数 · 金额已隐藏") : `<div class="otd-empty">明细表待灌数</div>`;
   }
   if (stage === "制造") {
+    const rows = ((state.data && state.data.otdMonth) || []).filter((row) => row["阶段"] === "制造");
+    if (rows.length) return otdDrillComboSeries(rows, "生产订单数");
     return base.length ? otdDrillComboField(base, "生产日期", "生产订单数") : `<div class="otd-empty">明细表待灌数</div>`;
   }
   if (stage === "仓储") {
@@ -3503,6 +3510,16 @@ function otdAnalysisKpis(meta, stageMap, metrics) {
 
 function otdAnalysisChart(meta, rows, metrics) {
   if (meta.chart === "monthly") {
+    if (meta.source === "storage" && ((state.data && state.data.outstockMonth) || []).length) {
+      return otdDrillComboSeries(state.data.outstockMonth, "出库订单数");
+    }
+    if (meta.source === "settlement" && ((state.data && state.data.receivableMonth) || []).length) {
+      return otdDrillComboSeries(state.data.receivableMonth, "应收单数 · 金额已隐藏");
+    }
+    if (meta.source === "production") {
+      const monthly = ((state.data && state.data.otdMonth) || []).filter((row) => row["阶段"] === "制造");
+      if (monthly.length) return otdDrillComboSeries(monthly, "生产订单数");
+    }
     const legend = `${meta.chartTitle} · 按${meta.field}`;
     return otdDrillMonthlyField(rows, meta.field, legend);
   }
