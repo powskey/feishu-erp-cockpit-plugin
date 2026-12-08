@@ -3542,9 +3542,6 @@ const OTD_ANALYSIS_META = {
   平均检验时长: { group: "质量", source: "inspection", chart: "monthly", field: "检验日期", chartTitle: "月度检验单量", tableTitle: "检验明细" },
   齐套关键物料: { group: "计划", source: "kitting", chart: "kitting", chartTitle: "缺料 TOP 物料", tableTitle: "齐套缺口明细" },
   损耗分析: { group: "制造", source: "loss", chart: "loss", chartTitle: "月度损耗趋势", tableTitle: "损耗明细" },
-  物流进度分析: { group: "物流", note: "承运商字段 0% 覆盖" },
-  物流时长分析: { group: "物流", note: "签收时间未接入" },
-  运输方式及费用分布: { group: "物流", note: "运输费用字段未接入" },
 };
 
 function otdAnalysisKpis(meta, stageMap, metrics) {
@@ -4036,7 +4033,7 @@ function openAnalysisDrawer() {
   if (existing) existing.remove();
   const stageItems = ["营销", "计划", "采购", "制造", "仓储", "结算"];
   const analysisKeys = Object.keys(OTD_ANALYSIS_META);
-  const groups = ["仓储", "制造", "财务", "质量", "库存", "物流", "计划"];
+  const groups = ["仓储", "制造", "财务", "质量", "库存", "计划"];
   const drawer = document.createElement("div");
   drawer.id = "otd-drawer";
   drawer.className = "otd-drawer-overlay";
