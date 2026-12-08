@@ -502,6 +502,44 @@ button { font-family: inherit; }
 .chip-mini.good b { color: #34d399; }
 
 /* ---------- china map ---------- */
+.map-toggle {
+  display: flex;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  width: fit-content;
+  margin-bottom: 8px;
+}
+
+.map-toggle button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 9.5px;
+  padding: 3px 11px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.map-toggle button.active {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+.world-map { width: 100%; height: 360px; display: block; }
+
+.country {
+  fill: color-mix(in srgb, var(--accent) 6%, transparent);
+  stroke: color-mix(in srgb, var(--accent) 18%, transparent);
+  stroke-width: 0.8;
+  transition: fill 0.2s ease;
+}
+
+.country:hover { fill: color-mix(in srgb, var(--accent) 15%, transparent); }
+
+.bubble-label.world { font-size: 9px; }
 .map-wrap { display: flex; flex-direction: column; gap: 6px; }
 
 .china-map { width: 100%; height: 320px; display: block; }

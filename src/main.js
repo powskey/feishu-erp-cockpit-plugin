@@ -1,5 +1,6 @@
 import { bitable } from "@lark-base-open/js-sdk";
 import { CHINA_PROVINCES, CHINA_MAP_WIDTH, CHINA_MAP_HEIGHT } from "./china-map.js";
+import { WORLD_COUNTRIES, WORLD_WIDTH, WORLD_HEIGHT } from "./world-map.js";
 import "./style.css";
 
 const app = document.getElementById("app");
@@ -112,8 +113,7 @@ const I18N = {
     suppliers: "供应商数",
     cumulative: "累计",
     latestMonth: "最新月",
-    volume: "业务量",
-    salesDocs: "销售单量",
+    volume: "业务量",    salesDocs: "销售单量",
     purchaseDocs: "采购单量",
     activeOrgs: "活跃组织",
     activeDays: "有单天数",
@@ -122,9 +122,10 @@ const I18N = {
     mom: "环比",
     share: "占比",
     region: "客户区域分布",
+    mapChina: "中国",
+    mapWorld: "全球",
     heat: "业务时段热力",
-    funnel: "履约漏斗",
-    orders: "销售订单",
+    funnel: "履约漏斗",    orders: "销售订单",
     outstock: "销售出库",
     receivable: "应收单",
     weekday: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
@@ -237,6 +238,8 @@ const I18N = {
     mom: "前月比",
     share: "構成比",
     region: "顧客地域分布",
+    mapChina: "中国",
+    mapWorld: "世界",
     heat: "時間帯ヒートマップ",
     funnel: "履行ファネル",
     orders: "受注",
@@ -352,6 +355,8 @@ const I18N = {
     mom: "MoM",
     share: "Share",
     region: "Customer regions",
+    mapChina: "China",
+    mapWorld: "World",
     heat: "Activity heatmap",
     funnel: "Fulfilment flow",
     orders: "Sales orders",
@@ -393,6 +398,7 @@ const DEFAULTS = {
     status: "agg_status",
     partner: "agg_partner",
     audit: "agg_audit",
+    country: "agg_country",
   },
   sections: {
     kpi: true,
@@ -423,6 +429,7 @@ const DEFAULTS = {
 const state = {
   mode: sdkReady ? dash.state : "View",
   view: "overview",
+  mapMode: "china",
   config: { dataConditions: [], customConfig: {} },
   theme: null,
   data: null,
@@ -563,6 +570,12 @@ const DEMO = {
     ["天津", 120, 8], ["河北", 96, 7], ["湖南", 88, 6], ["辽宁", 62, 5],
     ["重庆", 54, 4], ["陕西", 40, 3], ["广西", 32, 3], ["山西", 22, 2],
   ].map(([省份, 单量, 客户数]) => ({ 省份, 单量, 客户数 })),
+  country: [
+    ["中国", 56353, 1696], ["印度", 326, 40], ["韩国", 299, 48], ["巴西", 273, 24],
+    ["德国", 267, 26], ["泰国", 153, 21], ["英国", 121, 17], ["美国", 119, 45],
+    ["意大利", 96, 14], ["越南", 84, 12], ["俄罗斯", 76, 9], ["墨西哥", 54, 7],
+    ["西班牙", 41, 6], ["波兰", 33, 5], ["土耳其", 28, 4], ["埃及", 18, 3],
+  ].map(([国家, 单量, 客户数]) => ({ 国家, 单量, 客户数 })),
   heat: (() => {
     const rows = [];
     for (let d = 0; d < 7; d++) {
@@ -738,7 +751,7 @@ async function loadData() {
       state.data = DEMO;
       state.salesCustomer = DEMO.salesCustomer;
     } else {
-      const [users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit] = await Promise.all([
+      const [users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit, country] = await Promise.all([
         readTableByName(c.tables.user),
         readTableByName(c.tables.log),
         readTableByName(c.tables.close),
@@ -756,8 +769,9 @@ async function loadData() {
         readTableByName(c.tables.status),
         readTableByName(c.tables.partner),
         readTableByName(c.tables.audit),
+        readTableByName(c.tables.country),
       ]);
-      state.data = { users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit };
+      state.data = { users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit, country };
     }
     state.updatedAt = new Date();
     state.error = "";
@@ -1036,6 +1050,15 @@ function compute() {
     count: Number(row["单量"]) || 0,
   }));
 
+  const countryRows = (d.country || [])
+    .map((row) => ({
+      country: String(row["国家"] || "").trim(),
+      count: Number(row["单量"]) || 0,
+      customers: Number(row["客户数"]) || 0,
+    }))
+    .filter((row) => row.country && row.count > 0)
+    .sort((a, b) => b.count - a.count);
+
   const funnel = (() => {
     const sumLast = (rows, key) =>
       rows.slice(-12).reduce((sum, row) => sum + (Number(row[key]) || 0), 0);
@@ -1050,6 +1073,7 @@ function compute() {
     docs: docTypes.reduce((sum, row) => sum + row.count, 0),
     regionRows,
     heatRows,
+    countryRows,
     funnel,
     salesMonth,
     purchaseMonth,
@@ -1471,6 +1495,82 @@ function sankey(flows) {
   return `<svg viewBox="0 0 ${w} ${h}" class="flow" preserveAspectRatio="xMidYMid meet">${ribbons}${bars}</svg>`;
 }
 
+const COUNTRY_ALIAS = {
+  中国: "中华人民共和国",
+  韩国: "大韩民国",
+  阿联酋: "阿拉伯联合酋长国",
+  台湾: "中华民国",
+  越南: "越南",
+  俄罗斯: "俄罗斯联邦",
+  美国: "美国",
+};
+
+const COUNTRY_FALLBACK = {
+  新加坡: [103.82, 1.35],
+  香港: [114.17, 22.32],
+  澳门: [113.55, 22.2],
+  塞浦路斯: [33.4, 35.1],
+  巴林: [50.55, 26.07],
+  马耳他: [14.51, 35.9],
+};
+
+const CONTINENT_ONLY = new Set([
+  "亚洲", "欧洲", "非洲", "北美洲", "南美洲", "大洋洲", "南极洲",
+  "东南亚", "中东", "中亚", "其他", "未标注",
+]);
+
+function resolveCountry(name) {
+  const key = COUNTRY_ALIAS[name] || name;
+  if (WORLD_COUNTRIES[key]) {
+    const item = WORLD_COUNTRIES[key];
+    return { d: item.d, cx: item.cx, cy: item.cy };
+  }
+  const fallback = COUNTRY_FALLBACK[name];
+  if (fallback) {
+    const [lon, lat] = fallback;
+    return {
+      d: "",
+      cx: ((lon + 180) / 360) * WORLD_WIDTH,
+      cy: WORLD_HEIGHT - ((lat + 58) / 142) * WORLD_HEIGHT,
+    };
+  }
+  return null;
+}
+
+function worldMap(rows) {
+  if (!rows.length) return `<div class="empty">${t.empty}</div>`;
+  const usable = rows.filter((row) => !CONTINENT_ONLY.has(row.country));
+  const max = Math.max(...usable.map((row) => row.count), 1);
+
+  const paths = Object.entries(WORLD_COUNTRIES)
+    .map(([name, item]) => `<path d="${item.d}" class="country" data-name="${esc(name)}"></path>`)
+    .join("");
+
+  const bubbles = usable
+    .map((row) => {
+      const geo = resolveCountry(row.country);
+      if (!geo) return "";
+      const r = 5 + Math.sqrt(row.count / max) * 22;
+      return `<g class="bubble">
+        <circle cx="${geo.cx}" cy="${geo.cy}" r="${r.toFixed(1)}" class="bubble-halo"></circle>
+        <circle cx="${geo.cx}" cy="${geo.cy}" r="${(r * 0.55).toFixed(1)}" class="bubble-core"></circle>
+        ${r > 9 ? `<text x="${geo.cx}" y="${(geo.cy - r - 3).toFixed(1)}" class="bubble-label world">${esc(row.country)}</text>` : ""}
+      </g>`;
+    })
+    .join("");
+
+  return `<div class="map-wrap">
+    <svg viewBox="0 0 ${WORLD_WIDTH} ${WORLD_HEIGHT}" class="world-map" preserveAspectRatio="xMidYMid meet">
+      <g class="countries">${paths}</g>
+      <g class="bubbles">${bubbles}</g>
+    </svg>
+    <div class="map-legend">${usable
+      .slice(0, 6)
+      .map((r) => `<span><b>${esc(r.country)}</b> ${fmt(r.count)}</span>`)
+      .join("")}</div>
+  </div>`;
+}
+
 function panel(title, body, extraClass = "") {
   return `<section class="panel ${extraClass}">
     <header class="panel-head"><h2>${esc(title)}</h2></header>
@@ -1594,7 +1694,10 @@ function cockpitHtml() {
           ${panel(t.purchaseTrend + " · " + t.volume, columnChart(m.purchaseMonth.map((r) => ({ label: r.label, count: r.count })), "purchase"), "span-1")}
           ${panel(t.heat, heatmap(m.heatRows), "span-1")}
           ${panel(t.funnel, sankey(m.funnel), "span-1")}`}
-      ${panel(t.region, chinaMap(m.regionRows), "span-3")}
+      ${panel(t.region, `<div class="map-toggle">
+           <button data-map="china" class="${state.mapMode !== "world" ? "active" : ""}">${t.mapChina}</button>
+           <button data-map="world" class="${state.mapMode === "world" ? "active" : ""}">${t.mapWorld}</button>
+         </div>${state.mapMode === "world" ? worldMap(m.countryRows) : chinaMap(m.regionRows)}`, "span-3")}
     </section>`;
 
   const efficiency = `
@@ -1681,6 +1784,12 @@ function renderCockpit() {
     el.addEventListener("click", () => {
       state.view = el.getAttribute("data-view");
       state.drill = null;
+      renderCockpit();
+    });
+  });
+  app.querySelectorAll("[data-map]").forEach((el) => {
+    el.addEventListener("click", () => {
+      state.mapMode = el.getAttribute("data-map");
       renderCockpit();
     });
   });
