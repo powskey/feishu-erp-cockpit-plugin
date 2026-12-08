@@ -2844,6 +2844,8 @@ function otdOrderFlow(row) {
   ];
 
   const paths = [
+    ["M100 312 V96"],
+    ["M100 218 H420"],
     ["M180 68 H220"],
     ["M300 96 V130 H500 V162", true],
     ["M780 68 H820"],
