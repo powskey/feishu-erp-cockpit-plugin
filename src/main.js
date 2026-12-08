@@ -2634,6 +2634,7 @@ function otdOptions(list, selected, allLabel = "全部") {
 }
 
 function renderOtdPage() {
+  window.scrollTo(0, 0);
   const all = state.otdOrders || [];
   const rows = otdFilteredOrders();
   const metrics = otdViewMetrics();
@@ -3426,6 +3427,7 @@ function otdDrillTable(stage, rows, filter) {
 }
 
 function renderOtdDrill(stage) {
+  window.scrollTo(0, 0);
   const meta = OTD_DRILL_META[stage];
   if (!meta) {
     state.otdDrill = "";
@@ -3953,9 +3955,9 @@ function otdAnalysisTable(type, rows) {
       widths: [25, 25, 25, 25],
     },
     return: {
-      cols: ["类型", "单据号", "日期", "往来单位", "物料", "数量", "原因"],
-      fields: ["类型", "单据号", "日期", "往来单位", "物料", "数量", "原因"],
-      widths: [12, 16, 13, 18, 13, 9, 19],
+      cols: ["类型", "单据号", "日期", "往来单位", "物料", "数量"],
+      fields: ["类型", "单据号", "日期", "往来单位", "物料", "数量"],
+      widths: [11, 23, 15, 20, 17, 14],
     },
     turnover: {
       cols: ["指标", "数值", "口径"],
@@ -3963,19 +3965,19 @@ function otdAnalysisTable(type, rows) {
       widths: [24, 18, 58],
     },
     age: {
-      cols: ["物料", "仓库", "批号", "入库日期", "库龄天数", "库存数量", "库龄段"],
-      fields: ["物料", "仓库", "批号", "入库日期", "库龄天数", "库存数量", "库龄段"],
-      widths: [16, 13, 17, 13, 10, 12, 19],
+      cols: ["物料", "仓库", "入库日期", "库龄天数", "库存数量", "库龄段"],
+      fields: ["物料", "仓库", "入库日期", "库龄天数", "库存数量", "库龄段"],
+      widths: [27, 14, 15, 10, 13, 21],
     },
     kitting: {
       cols: ["物料", "需求数量", "已领数量", "库存数量", "缺口数量", "影响工单数"],
       fields: ["物料", "需求数量", "已领数量", "库存数量", "缺口数量", "影响工单数"],
-      widths: [28, 15, 15, 14, 13, 15],
+      widths: [26, 15, 15, 15, 14, 15],
     },
     loss: {
-      cols: ["生产订单", "产品", "报废数量", "来料不良退料", "作业不良退料", "损耗率", "日期"],
+      cols: ["生产订单", "产品", "报废数量", "来料不良退料", "作业不良退料", "损耗率%", "日期"],
       fields: ["生产订单", "产品", "报废数量", "来料不良退料", "作业不良退料", "损耗率", "日期"],
-      widths: [16, 17, 12, 15, 15, 10, 15],
+      widths: [23, 15, 11, 13, 13, 10, 15],
     },
   };
   if (type === "defect") {
@@ -4083,6 +4085,7 @@ function openAnalysisDrawer() {
 }
 
 function renderAnalysis(key) {
+  window.scrollTo(0, 0);
   const meta = OTD_ANALYSIS_META[key];
   if (!meta) {
     state.otdAnalysis = "";
