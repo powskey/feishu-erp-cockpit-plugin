@@ -479,6 +479,14 @@ const DEFAULTS = {
     otdStage: "agg_otd_stage",
     otdLate: "agg_otd_late",
     otdOrder: "agg_otd_order",
+    purchaseDetail: "采购订单明细",
+    planDetail: "计划明细",
+    productionDetail: "制造明细",
+    storageDetail: "库存任务明细分析",
+    inspectionDetail: "检验明细",
+    logisticsDetail: "物流时长分析",
+    settlementDetail: "结算金额分布",
+    otdRate: "准交率",
   },
   sections: {
     kpi: true,
@@ -516,6 +524,13 @@ const state = {
   error: "",
   loading: false,
   updatedAt: null,
+  otdFilters: {},
+  otdSelected: "",
+  otdRiskOnly: false,
+  otdStatusFilter: "",
+  otdDrill: "",
+  otdDrillFilter: "",
+  otdAnalysis: "",
 };
 
 const DEMO = {
@@ -677,22 +692,25 @@ const DEMO = {
   funnel: [
     { 指标: "订单数", 数值: 19106, 期间: "近 12 个月" },
     { 指标: "已出库订单", 数值: 10015, 期间: "近 12 个月" },
-    { 指标: "已开票订单", 数值: 9189, 期间: "近 12 个月" },
+    { 指标: "已开票订单", 数值: 9818, 期间: "近 12 个月" },
     { 指标: "出库单数", 数值: 43657, 期间: "近 12 个月" },
     { 指标: "应收单数", 数值: 58698, 期间: "近 12 个月" },
   ],
   otdKpi: [
-    { 指标: "订单数", 数值: 27457, 单位: "张" },
-    { 指标: "已交付订单", 数值: 10819, 单位: "张" },
-    { 指标: "已开票订单", 数值: 9983, 单位: "张" },
-    { 指标: "平均交付天数", 数值: 17.8, 单位: "天" },
-    { 指标: "准时交付率", 数值: 56.9, 单位: "%" },
-    { 指标: "平均超期天数", 数值: 15.5, 单位: "天" },
+    { 指标: "订单数", 数值: 19106, 单位: "张" },
+    { 指标: "已交付订单", 数值: 10015, 单位: "张" },
+    { 指标: "已开票订单", 数值: 9818, 单位: "张" },
+    { 指标: "平均交付天数", 数值: 17.5, 单位: "天" },
+    { 指标: "准时交付率", 数值: 52.8, 单位: "%" },
+    { 指标: "平均超期天数", 数值: 14.5, 单位: "天" },
   ],
   otdStage: [
-    { 阶段: "审核", 平均天数: 0.2, 目标天数: 2, 达成率: 100 },
-    { 阶段: "出库", 平均天数: 17.8, 目标天数: 45, 达成率: 100 },
-    { 阶段: "开票", 平均天数: 26.9, 目标天数: 7, 达成率: 26 },
+    { 阶段: "营销", 平均天数: 11.6, 目标天数: 15, 达成率: 72.9, 覆盖率: 100, 基数: 19106, 指标口径: "承诺交期≤15天占比", 数据来源: "SAL_SaleOrder", 状态: "已接入" },
+    { 阶段: "计划", 平均天数: 19.3, 目标天数: 19, 达成率: 17.6, 覆盖率: 17.6, 基数: 3361, 指标口径: "销售订单→生产订单；周期≤19天占比 63.0%；订单满足率=有生产订单的销售订单占比", 数据来源: "SAL_SaleOrder + PRD_MO", 状态: "部分覆盖" },
+    { 阶段: "采购", 平均天数: 10.9, 目标天数: 7, 达成率: 61.2, 覆盖率: 87.0, 基数: 15373, 指标口径: "采购订单→首次入库≤7天占比", 数据来源: "PUR_PurchaseOrder + STK_InStock", 状态: "已接入" },
+    { 阶段: "制造", 平均天数: 14.7, 目标天数: 25, 达成率: 83.8, 覆盖率: 94.8, 基数: 17745, 指标口径: "生产订单→完工≤25天占比", 数据来源: "PRD_MO", 状态: "已接入" },
+    { 阶段: "仓储", 平均天数: 17.5, 目标天数: 18, 达成率: 68.1, 覆盖率: 52.4, 基数: 10015, 指标口径: "订单→出库≤18天占比", 数据来源: "SAL_SaleOrder + SAL_OUTSTOCK", 状态: "已接入" },
+    { 阶段: "结算", 平均天数: 26.6, 目标天数: 7, 达成率: 1.6, 覆盖率: 90.7, 基数: 9818, 指标口径: "出库→开票≤7天占比 12.0%；回款比例 1.6%", 数据来源: "SAL_OUTSTOCK + AR_Receivable + AR_RECEIVEBILL", 状态: "已接入" },
   ],
   otdLate: [
     { 订单号: "XD-260915-0021", 客户: "南方电气", 承诺交期: "2026-09-20", 实际出库: "2026-10-28", 超期天数: 38, 状态: "延误" },
@@ -705,14 +723,15 @@ const DEMO = {
     const customers = ["南方电气", "广东盈科电子", "浙江美硕新材", "华东供应链", "通用净水科技", "北辰实业"];
     const companies = ["电磁阀事业部", "新能源事业部", "集团本部"];
     const rows = [];
-    const base = new Date("2026-11-30T00:00:00");
+    const base = new Date("2026-09-01T00:00:00");
     for (let i = 0; i < 48; i++) {
       const order = new Date(base.getTime() - i * 7 * 86400000);
       const fmtDay = (d) => d.toISOString().slice(0, 10);
       const approve = new Date(order.getTime() + (i % 2) * 86400000);
       const ship = new Date(order.getTime() + (10 + (i * 3) % 30) * 86400000);
       const invoice = i % 4 === 0 ? null : new Date(ship.getTime() + (20 + (i * 5) % 25) * 86400000);
-      const due = new Date(order.getTime() + 21 * 86400000);
+      const dueDays = [12, 15, 18, 21, 24, 27][i % 6];
+      const due = new Date(order.getTime() + dueDays * 86400000);
       const delivered = true;
       const delay = Math.max(0, Math.round((ship - due) / 86400000));
       rows.push({
@@ -751,6 +770,114 @@ const DEMO = {
   ],
   audit: Array.from({ length: 24 }, (_, i) => ({ 月份: `m${i}`, 审核小时和: 900 + i * 40, 单量: 120 + i * 3 })),
 };
+
+DEMO.purchaseDetail = DEMO.otdOrder.slice(0, 24).map((row, i) => {
+  const qty = 1000 + i * 80;
+  const received = 900 + i * 70;
+  return {
+    采购订单号: `PO-${String(i + 1).padStart(4, "0")}`,
+    采购日期: row.订单日期,
+    供应商: row.客户,
+    物料编码: `MAT-${1000 + i}`,
+    采购数量: qty,
+    入库数量: received,
+    未交量: Math.max(qty - received, 0),
+    交货日期: row.承诺交期,
+    首次入库日期: row.出库日期 || "",
+    采购周期天数: 8 + (i % 5) * 1.5,
+    交付进度: `${((received / qty) * 100).toFixed(1)}%`,
+    预警: i % 5 === 0 ? "超期" : "正常",
+    关键日期: row.出库日期 || row.承诺交期,
+    备注: "本地演示",
+  };
+});
+
+DEMO.planDetail = DEMO.otdOrder.slice(0, 24).map((row, i) => ({
+  销售订单号: row.订单号,
+  生产订单号: `MO-${String(i + 1).padStart(4, "0")}`,
+  物料编码: `MAT-${1000 + i}`,
+  数量: 1000 + i * 50,
+  计划排程数量: 1000 + i * 50,
+  库存数量: 0,
+  销售订单日期: row.订单日期,
+  生产订单日期: row.审核日期 || row.订单日期,
+  计划周期天数: 19.3,
+  交付进度: "已排程",
+  预警: i % 6 === 0 ? "超期" : "正常",
+  关键日期: row.承诺交期,
+  备注: "本地演示",
+}));
+
+DEMO.productionDetail = DEMO.otdOrder.slice(0, 24).map((row, i) => ({
+  生产订单号: `MO-${String(i + 1).padStart(4, "0")}`,
+  生产日期: row.审核日期 || row.订单日期,
+  销售订单号: row.订单号,
+  物料编码: `MAT-${1000 + i}`,
+  计划数量: 1000 + i * 50,
+  入库数量: row.出库日期 ? 1 : 0,
+  未交量: row.出库日期 ? 0 : 1000 + i * 50,
+  计划开工: row.订单日期,
+  计划完工: row.承诺交期,
+  实际开工: row.审核日期,
+  实际完工: row.出库日期,
+  制造周期天数: 14.7,
+  交付进度: row.出库日期 ? "已完工" : "生产中",
+  预警: i % 5 === 0 ? "超期" : "正常",
+  关键日期: row.出库日期 || row.承诺交期,
+  备注: "本地演示",
+}));
+
+DEMO.storageDetail = DEMO.otdOrder.slice(0, 24).map((row, i) => ({
+  订单号: row.订单号,
+  客户: row.客户,
+  生产订单号: `MO-${String(i + 1).padStart(4, "0")}`,
+  入库单号: `SCRK-${String(i + 1).padStart(4, "0")}`,
+  入库日期: row.审核日期,
+  物料编码: `MAT-${1000 + i}`,
+  入库数量: 1,
+  出库单号: `XSCK-${String(i + 1).padStart(4, "0")}`,
+  出库日期: row.出库日期,
+  仓储天数: 17.5,
+  状态: row.状态 === "延误" ? "延误" : "正常",
+  关键日期: row.出库日期,
+}));
+
+DEMO.settlementDetail = DEMO.otdOrder.slice(0, 24).map((row, i) => {
+  const amount = 10000 + i * 1000;
+  const paid = i % 7 === 0 ? 0 : Math.round(amount * 0.016);
+  return {
+    应收单号: `YSD-${String(i + 1).padStart(4, "0")}`,
+    应收日期: row.开票日期 || row.出库日期,
+    客户: row.客户,
+    应收金额: amount,
+    已收款金额: paid,
+    未收款金额: amount - paid,
+    核销状态: paid >= amount ? "C" : "A",
+    源单号: `XSCK-${String(i + 1).padStart(4, "0")}`,
+    销售订单号: row.订单号,
+    回款比例: (paid / amount) * 100,
+    状态: paid >= amount ? "已回款" : paid > 0 ? "部分回款" : "未回款",
+  };
+});
+
+DEMO.inspectionDetail = DEMO.otdOrder.slice(0, 24).map((row, i) => {
+  const qty = 500 + i * 10;
+  const bad = i % 5 === 0 ? 20 : 0;
+  return {
+    检验单号: `JYD-${String(i + 1).padStart(4, "0")}`,
+    检验日期: row.订单日期,
+    审核日期: row.审核日期,
+    业务类型: "来料检验",
+    检验时长天数: 0.6,
+    检验数量: qty,
+    检验结果: bad ? "不合格" : "合格",
+    合格数量: qty - bad,
+    不合格数量: bad,
+    供应商: `供应商${(i % 4) + 1}`,
+    物料编码: `MAT-${1000 + i}`,
+    状态: "已审核",
+  };
+});
 
 function cfg() {
   const custom = state.config.customConfig || {};
@@ -834,7 +961,7 @@ async function listTableNames() {
   return names;
 }
 
-async function readTableByName(name) {
+async function readTableByName(name, maxRows = 0) {
   if (!sdkReady || !base || !name) return [];
   const tables = await base.getTableList();
   let target = null;
@@ -860,10 +987,12 @@ async function readTableByName(name) {
         row[fieldNames[fieldId] || fieldId] = normalize(value);
       }
       rows.push(row);
+      if (maxRows && rows.length >= maxRows) break;
     }
+    if (maxRows && rows.length >= maxRows) break;
     pageToken = res.hasMore ? res.pageToken : undefined;
   } while (pageToken);
-  return rows;
+  return maxRows ? rows.slice(0, maxRows) : rows;
 }
 
 async function loadSalesCustomers() {
@@ -885,38 +1014,53 @@ async function loadData() {
   try {
     if (!sdkReady) {
       state.data = DEMO;
-      state.salesCustomer = DEMO.salesCustomer;
       state.otdOrders = mapOtdOrders(DEMO.otdOrder);
     } else {
-      const [users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit, country, funnel, otdKpi, otdStage, otdLate] = await Promise.all([
-        readTableByName(c.tables.user),
-        readTableByName(c.tables.log),
-        readTableByName(c.tables.close),
-        readTableByName(c.tables.schedule),
-        readTableByName(c.tables.process),
-        readTableByName(c.tables.inventory),
-        readTableByName(c.tables.salesMonth),
-        readTableByName(c.tables.purchaseMonth),
-        readTableByName(c.tables.orgMonth),
-        readTableByName(c.tables.region),
-        readTableByName(c.tables.heat),
-        readTableByName(c.tables.outstockMonth),
-        readTableByName(c.tables.receivableMonth),
-        readTableByName(c.tables.daily),
-        readTableByName(c.tables.status),
-        readTableByName(c.tables.partner),
-        readTableByName(c.tables.audit),
-        readTableByName(c.tables.country),
-        readTableByName(c.tables.funnel),
+      const [otdKpi, otdStage, otdLate, otdOrder, purchaseDetail, planDetail, productionDetail, storageDetail, settlementDetail, inventory, salesMonth, purchaseMonth, outstockMonth, receivableMonth, inspectionDetail] = await Promise.all([
         readTableByName(c.tables.otdKpi),
         readTableByName(c.tables.otdStage),
         readTableByName(c.tables.otdLate),
         readTableByName(c.tables.otdOrder),
+        readTableByName(c.tables.purchaseDetail, 200),
+        readTableByName(c.tables.planDetail, 200),
+        readTableByName(c.tables.productionDetail, 200),
+        readTableByName(c.tables.storageDetail, 200),
+        readTableByName(c.tables.settlementDetail, 200),
+        readTableByName(c.tables.inventory, 5000),
+        readTableByName(c.tables.salesMonth, 50),
+        readTableByName(c.tables.purchaseMonth, 50),
+        readTableByName(c.tables.outstockMonth, 50),
+        readTableByName(c.tables.receivableMonth, 50),
+        readTableByName(c.tables.inspectionDetail, 3000),
       ]);
-      state.data = { users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit, country, funnel, otdKpi, otdStage, otdLate, otdOrder };
+      if (!otdKpi.length && !otdOrder.length) {
+        throw new Error("未读取到 OTD 数据表，请检查插件配置中的表名绑定");
+      }
+      state.data = {
+        otdKpi,
+        otdStage,
+        otdLate,
+        otdOrder,
+        purchaseDetail,
+        planDetail,
+        productionDetail,
+        storageDetail,
+        settlementDetail,
+        inventory,
+        salesMonth,
+        purchaseMonth,
+        outstockMonth,
+        receivableMonth,
+        inspectionDetail,
+      };
       state.otdOrders = mapOtdOrders(otdOrder);
-      console.log("[otd] tables:", state.tableNames.join(","));
-      console.log("[otd] otdOrder rows:", otdOrder.length, "mapped:", state.otdOrders.length);
+      console.log("[otd] rows:", {
+        kpi: otdKpi.length,
+        stage: otdStage.length,
+        late: otdLate.length,
+        orders: otdOrder.length,
+        mapped: state.otdOrders.length,
+      });
     }
     state.updatedAt = new Date();
     state.error = "";
@@ -2035,15 +2179,25 @@ function animateCounts() {
 }
 
 const OTD_STAGE_META = [
-  { key: "审核", icon: "📋", tint: "#e8f0ff", color: "#2b6cff" },
-  { key: "履约", icon: "🚚", tint: "#e9f7ef", color: "#12a150" },
-  { key: "开票", icon: "🧾", tint: "#fff3e6", color: "#f59e0b" },
-  { key: "计划", icon: "🗂", tint: "#f1f2f6", color: "#8a94a6", pending: true },
-  { key: "采购", icon: "📦", tint: "#f1f2f6", color: "#8a94a6", pending: true },
-  { key: "制造", icon: "⚙️", tint: "#f1f2f6", color: "#8a94a6", pending: true },
-  { key: "检验", icon: "🔍", tint: "#f1f2f6", color: "#8a94a6", pending: true },
-  { key: "回款", icon: "💰", tint: "#f1f2f6", color: "#8a94a6", pending: true },
+  { key: "营销", icon: 1, target: 15, rateLabel: "达标率" },
+  { key: "计划", icon: 2, target: 19, rateLabel: "订单满足率" },
+  { key: "采购", icon: 3, target: 7, rateLabel: "准交率" },
+  { key: "制造", icon: 4, target: 25, rateLabel: "达成率" },
+  { key: "仓储", icon: 6, target: 18, rateLabel: "达成率" },
+  { key: "结算", icon: 8, target: 7, rateLabel: "回款比例" },
 ];
+
+function normDay(value) {
+  if (value === null || value === undefined || value === "") return "";
+  if (typeof value === "number") {
+    const d = new Date(value);
+    return Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : "";
+  }
+  const text = String(value).trim();
+  const match = text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (match) return `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}`;
+  return text;
+}
 
 function daysBetween(a, b) {
   if (!a || !b) return null;
@@ -2051,6 +2205,25 @@ function daysBetween(a, b) {
   const end = new Date(`${b}T00:00:00`);
   const diff = (end - start) / 86400000;
   return Number.isFinite(diff) && diff >= 0 ? diff : null;
+}
+
+function numOr(value, fallback) {
+  const n = Number(value);
+  return value === null || value === undefined || value === "" || !Number.isFinite(n) ? fallback : n;
+}
+
+function otdRowsToMap(rows, key) {
+  const map = {};
+  (rows || []).forEach((row) => {
+    const name = String(row[key] || "").trim();
+    if (name) map[name] = row;
+  });
+  return map;
+}
+
+function otdHasFilters() {
+  const f = state.otdFilters || {};
+  return Boolean(f.company || f.customer || f.search || f.period);
 }
 
 function otdFilteredOrders() {
@@ -2109,116 +2282,235 @@ function otdMetrics(rows) {
     invoiceDays: avg(invoice),
     onTimeRate: delivered ? (onTime / delivered) * 100 : 0,
     avgDelay: delays.length ? delays.reduce((s, v) => s + v, 0) / delays.length : 0,
+    lateCount: delays.length,
     leadDays: avg(fulfill),
   };
 }
 
-function otdStageCards(metrics) {
-  const values = {
-    审核: { days: metrics.approveDays, target: 2 },
-    履约: { days: metrics.fulfillDays, target: 45 },
-    开票: { days: metrics.invoiceDays, target: 7 },
+function otdViewMetrics() {
+  const computed = otdMetrics(otdFilteredOrders());
+  if (otdHasFilters()) return { ...computed, filtered: true };
+  const kpi = otdRowsToMap(state.data && state.data.otdKpi, "指标");
+  const stage = otdRowsToMap(state.data && state.data.otdStage, "阶段");
+  return {
+    ...computed,
+    orders: numOr(kpi["订单数"] && kpi["订单数"]["数值"], computed.orders),
+    delivered: numOr(kpi["已交付订单"] && kpi["已交付订单"]["数值"], computed.delivered),
+    invoiced: numOr(kpi["已开票订单"] && kpi["已开票订单"]["数值"], computed.invoiced),
+    leadDays: numOr(kpi["平均交付天数"] && kpi["平均交付天数"]["数值"], computed.leadDays),
+    onTimeRate: numOr(kpi["准时交付率"] && kpi["准时交付率"]["数值"], computed.onTimeRate),
+    avgDelay: numOr(kpi["平均超期天数"] && kpi["平均超期天数"]["数值"], computed.avgDelay),
+    approveDays: numOr(stage["审核"] && stage["审核"]["平均天数"], computed.approveDays),
+    fulfillDays: numOr(stage["出库"] && stage["出库"]["平均天数"], computed.fulfillDays),
+    invoiceDays: numOr(stage["开票"] && stage["开票"]["平均天数"], computed.invoiceDays),
+    filtered: false,
   };
-  return OTD_STAGE_META.map((meta) => {
-    const value = values[meta.key];
+}
+
+function fmtStageDays(days) {
+  const n = Number(days) || 0;
+  return n > 0 && n < 10 ? n.toFixed(1) : String(Math.round(n));
+}
+
+function otdStageValue(meta, metrics) {
+  if (meta.pending) return null;
+  const stage = otdRowsToMap(state.data && state.data.otdStage, "阶段");
+  const row = stage[meta.key];
+  if (!row) return null;
+  const status = String(row["状态"] || "").trim();
+  if (status.includes("待接入")) return null;
+  const days = numOr(row["平均天数"], 0);
+  if (!(days > 0)) return null;
+  const coverage = numOr(row["覆盖率"], 100);
+  return {
+    days,
+    target: numOr(row["目标天数"], meta.target),
+    rate: numOr(row["达成率"], 0),
+    coverage,
+    status,
+    hint: `${row["指标口径"] || meta.key} · 覆盖率 ${coverage.toFixed(1)}% · ${row["数据来源"] || ""}`,
+  };
+}
+
+function otdStageCards(metrics) {
+  return `<div class="otd-stages">${OTD_STAGE_META.map((meta, index) => {
+    const divider = index % 3 === 2 ? "" : " with-divider";
+    const value = otdStageValue(meta, metrics);
     if (!value) {
-      return `<div class="otd-chip pending">
-        <span class="otd-chip-icon">${meta.icon}</span>
-        <div class="otd-chip-body">
-          <div class="otd-chip-name">${meta.key}</div>
-          <div class="otd-chip-value">待接入</div>
-          <div class="otd-chip-meta">数据源未关联</div>
+      return `<div class="otd-stage pending${divider}">
+        <span class="otd-ico otd-ico-${meta.icon}"></span>
+        <div class="otd-stage-main">
+          <div class="otd-stage-name">${meta.key}</div>
+          <div class="otd-stage-value muted">待接入</div>
+        </div>
+        <div class="otd-stage-side">
+          <div class="otd-stage-target">目标 <b>${meta.target}</b> 天</div>
+          <div class="otd-stage-rate muted">数据源未接入</div>
         </div>
       </div>`;
     }
-    const rate = value.days > 0 ? Math.min(100, Math.round((value.target / value.days) * 100)) : 100;
-    const tone = rate >= 90 ? "good" : rate >= 60 ? "warn" : "bad";
-    return `<div class="otd-chip ${tone}">
-      <span class="otd-chip-icon" style="background:${meta.tint};color:${meta.color}">${meta.icon}</span>
-      <div class="otd-chip-body">
-        <div class="otd-chip-name">${meta.key}</div>
-        <div class="otd-chip-value">${value.days.toFixed(1)}<small>天</small></div>
-        <div class="otd-chip-meta">目标 ${value.target} 天 · 达成 ${rate}%</div>
+    const tone = value.rate < 60 ? "bad" : value.rate < 90 ? "warn" : "good";
+    const rateLabel = meta.rateLabel || "达成率";
+    return `<div class="otd-stage${divider}" data-stage="${meta.key}" title="${esc(value.hint || "")}">
+      <span class="otd-ico otd-ico-${meta.icon}"></span>
+      <div class="otd-stage-main">
+        <div class="otd-stage-name">${meta.key}</div>
+        <div class="otd-stage-value">${fmtStageDays(value.days)}<small>天</small></div>
+      </div>
+      <div class="otd-stage-side">
+        <div class="otd-stage-target">目标 <b>${value.target}</b> 天</div>
+        <div class="otd-stage-rate">${rateLabel} <b class="${tone}">${Math.round(value.rate)}%</b></div>
+        ${value.coverage < 80 && meta.key !== "计划" ? `<div class="otd-stage-coverage">覆盖 ${Math.round(value.coverage)}%</div>` : ""}
       </div>
     </div>`;
-  }).join("");
+  }).join("")}<span class="otd-stage-hline"></span></div>`;
+}
+
+function otdFunnelSteps(metrics) {
+  return [
+    { label: "已下单", value: metrics.orders },
+    { label: "已出库", value: metrics.delivered },
+    { label: "已开票", value: metrics.invoiced },
+    { label: "已回款", pending: true },
+    { label: "已核销", pending: true },
+  ];
 }
 
 function otdFunnelBars(metrics) {
-  const total = Math.max(metrics.orders, 1);
-  const steps = [
-    { label: "已下单", value: metrics.orders, color: "#2b6cff" },
-    { label: "已出库", value: metrics.delivered, color: "#12a150" },
-    { label: "已开票", value: metrics.invoiced, color: "#7c5cff" },
-  ];
-  return `<div class="otd-funnel">${steps
-    .map((step, index) => {
-      const pct = Math.max(6, (step.value / total) * 100);
+  const steps = otdFunnelSteps(metrics);
+  const colors = ["#7A73FA", "#3D93FF", "#46B9EB", "#14ADB5", "#13BE46"];
+  const shipRate = metrics.orders ? (metrics.delivered / metrics.orders) * 100 : 0;
+  const billRate = metrics.delivered ? (metrics.invoiced / metrics.delivered) * 100 : 0;
+  return `<div class="otd-funnel">
+    <div class="otd-funnel-head">
+      <div class="otd-funnel-badge">订单级</div>
+      <div class="otd-funnel-note">
+        <b>出库转化 ${shipRate.toFixed(1)}% · 开票转化 ${billRate.toFixed(1)}%</b>
+        <span>准时率 ${metrics.onTimeRate.toFixed(1)}% · 平均超期 ${metrics.avgDelay.toFixed(1)} 天</span>
+      </div>
+    </div>
+    <div class="otd-funnel-chart">${steps.map((step, index) => {
+      const width = 100 - index * 6;
       return `<div class="otd-funnel-row">
-        <span class="otd-funnel-label">${step.label}</span>
-        <div class="otd-funnel-track">
-          <i style="width:${pct}%;background:${step.color}"></i>
-          <span class="otd-funnel-count">${fmt(step.value)}</span>
-        </div>
-        <span class="otd-funnel-rate">${index === 0 ? "100%" : `${Math.round((step.value / total) * 100)}%`}</span>
+        <div class="otd-funnel-track"><i class="${step.pending ? "pending" : ""}" style="width:${width}%;${step.pending ? "" : `background:${colors[index]}`}"></i></div>
+        <div class="otd-funnel-label ${step.pending ? "muted" : ""}"><b>${step.label}</b><span>${step.pending ? "待接入" : fmt(step.value)}</span></div>
       </div>`;
-    })
-    .join("")}</div>`;
-}
-
-function otdTimeline(rows) {
-  const row = rows[0];
-  if (!row) return `<div class="empty">${t.empty}</div>`;
-  const nodes = [
-    { label: "下单", value: row.orderDate },
-    { label: "审核", value: row.approveDate },
-    { label: "出库", value: row.shipDate },
-    { label: "开票", value: row.invoiceDate },
-  ];
-  return `<div class="otd-timeline">
-    ${nodes
-      .map(
-        (node, index) => `<div class="otd-node ${node.value ? "done" : "todo"}">
-          <span class="otd-node-index">${index + 1}</span>
-          <div class="otd-node-body">
-            <div class="otd-node-label">${node.label}</div>
-            <div class="otd-node-date">${node.value || "—"}</div>
-          </div>
-        </div>`
-      )
-      .join("")}
+    }).join("")}</div>
   </div>`;
 }
 
-function otdTable(rows) {
-  if (!rows.length) return `<div class="empty">${t.empty}</div>`;
-  return `<div class="otd-table-wrap"><table class="otd-table">
+function otdTableRows(rows) {
+  let list = rows.slice();
+  const status = state.otdStatusFilter || "";
+  if (status === "正常") list = list.filter((row) => row.status === "正常");
+  else if (status === "延误") list = list.filter((row) => row.status === "延误");
+  else if (status === "未交付") list = list.filter((row) => row.status === "未交付");
+  if (state.otdRiskOnly) list = list.filter((row) => row.delay > 0 || row.status === "延误");
+  return list;
+}
+
+function otdTable(rows, limit = 6) {
+  if (!rows.length) return `<div class="otd-empty">暂无符合条件的订单</div>`;
+  return `<div class="otd-table-wrap"><table class="otd-table otd-table-track">
+    <colgroup><col style="width:16%"/><col style="width:12%"/><col style="width:11%"/><col style="width:10%"/><col style="width:10%"/><col style="width:10%"/><col style="width:10%"/><col style="width:8%"/><col style="width:6%"/><col style="width:7%"/></colgroup>
     <thead><tr>
       <th>订单号</th><th>客户</th><th>公司</th><th>订单日期</th><th>承诺交期</th>
-      <th>出库日期</th><th>开票日期</th><th>当前节点</th><th>状态</th><th>超期</th>
+      <th>出库日期</th><th>开票日期</th><th>当前节点</th><th>超期</th><th>状态</th>
     </tr></thead>
-    <tbody>${rows
-      .slice(0, 60)
-      .map(
-        (row) => `<tr>
-          <td class="mono">${esc(row.bill)}</td>
-          <td class="ellipsis">${esc(row.customer)}</td>
-          <td class="ellipsis">${esc(row.company)}</td>
-          <td class="mono">${esc(row.orderDate)}</td>
-          <td class="mono">${esc(row.dueDate)}</td>
-          <td class="mono">${esc(row.shipDate)}</td>
-          <td class="mono">${esc(row.invoiceDate)}</td>
-          <td>${esc(row.node)}</td>
-          <td><span class="otd-status ${row.status === "延误" ? "bad" : row.status === "未交付" ? "muted" : "good"}">${esc(row.status)}</span></td>
-          <td class="mono ${row.delay > 0 ? "danger" : ""}">${row.delay > 0 ? `+${row.delay}d` : "-"}</td>
-        </tr>`
-      )
-      .join("")}</tbody>
+    <tbody>${rows.slice(0, limit).map((row) => `<tr data-bill="${esc(row.bill)}" class="${row.bill === state.otdSelected ? "selected" : ""}">
+      <td class="mono">${esc(row.bill)}</td>
+      <td class="ellipsis">${esc(row.customer)}</td>
+      <td class="ellipsis">${esc(row.company)}</td>
+      <td class="mono">${esc(row.orderDate)}</td>
+      <td class="mono">${esc(row.dueDate || "—")}</td>
+      <td class="mono">${esc(row.shipDate || "—")}</td>
+      <td class="mono">${esc(row.invoiceDate || "—")}</td>
+      <td>${esc(row.node || "—")}</td>
+      <td class="mono ${row.delay > 0 ? "danger" : ""}">${row.delay > 0 ? `+${row.delay}` : "—"}</td>
+      <td class="${row.status === "延误" ? "st-bad" : row.status === "未交付" ? "st-muted" : "st-ok"}">${esc(row.status || "—")}</td>
+    </tr>`).join("")}</tbody>
   </table></div>`;
 }
 
-function otdOptions(list, selected) {
-  return [`<option value="">全部</option>`]
+function otdLateRows() {
+  const f = state.otdFilters || {};
+  if (otdHasFilters()) {
+    return otdFilteredOrders()
+      .filter((row) => row.delay > 0)
+      .sort((a, b) => b.delay - a.delay)
+      .slice(0, 3)
+      .map((row) => ({ bill: row.bill, customer: row.customer, due: row.dueDate, ship: row.shipDate, delay: row.delay }));
+  }
+  return ((state.data && state.data.otdLate) || [])
+    .filter((row) => !f.search || String(row["订单号"] || "").toLowerCase().includes(f.search.toLowerCase()))
+    .slice(0, 3)
+    .map((row) => ({
+      bill: String(row["订单号"] || ""),
+      customer: String(row["客户"] || ""),
+      due: String(row["承诺交期"] || ""),
+      ship: String(row["实际出库"] || ""),
+      delay: Number(row["超期天数"]) || 0,
+    }));
+}
+
+function otdLateTable(rows) {
+  if (!rows.length) return `<div class="otd-empty good">当前范围内没有超期订单</div>`;
+  return `<div class="otd-table-wrap otd-table-wrap-late"><table class="otd-table otd-table-late">
+    <colgroup><col style="width:24%"/><col style="width:20%"/><col style="width:15%"/><col style="width:15%"/><col style="width:12%"/><col style="width:14%"/></colgroup>
+    <thead><tr><th>订单号</th><th>客户</th><th>承诺交期</th><th>实际出库</th><th>超期天数</th><th>状态</th></tr></thead>
+    <tbody>${rows.map((row) => `<tr>
+      <td class="mono">${esc(row.bill)}</td>
+      <td class="ellipsis">${esc(row.customer)}</td>
+      <td class="mono">${esc(row.due || "—")}</td>
+      <td class="mono">${esc(row.ship || "—")}</td>
+      <td class="mono danger">${row.delay > 0 ? `+${row.delay}` : "—"}</td>
+      <td class="st-bad">延误</td>
+    </tr>`).join("")}</tbody>
+  </table></div>`;
+}
+
+function otdTimelineRow(rows) {
+  return (
+    rows.find((item) => item.bill === state.otdSelected) ||
+    rows.find((item) => item.shipDate && item.invoiceDate) ||
+    rows.find((item) => item.shipDate) ||
+    rows[0] ||
+    null
+  );
+}
+
+function otdTimeline(rows) {
+  const row = otdTimelineRow(rows);
+  if (!row) return `<div class="otd-empty">暂无订单</div>`;
+  const nodes = [
+    { key: "下单", actual: row.orderDate },
+    { key: "审核", actual: row.approveDate },
+    { key: "出库", plan: row.dueDate, actual: row.shipDate },
+    { key: "开票", actual: row.invoiceDate },
+  ];
+  const active = row.node || "";
+  return `<div class="otd-timeline">
+    <div class="otd-tl-line"></div>
+    ${nodes.map((node) => {
+      const done = Boolean(node.actual);
+      const late = node.key === "出库" && row.delay > 0;
+      const tone = done ? (late ? "warn" : "done") : "todo";
+      const tag = (active === "已开票" && node.key === "开票") || (active === "已出库" && node.key === "出库") || (active === "待出库" && node.key === "出库") ? active : "";
+      const note = node.key === "出库" && row.delay > 0 ? `超期 ${row.delay} 天` : node.key === "开票" && !node.actual ? "待开票" : "";
+      return `<div class="otd-tl-node ${tone}">
+        ${tag ? `<span class="otd-tl-tag">${esc(tag)}</span>` : ""}
+        <div class="otd-tl-name">${node.key}</div>
+        <span class="otd-tl-dot"></span>
+        <div class="otd-tl-date"><span class="k">实际</span><b>${esc(node.actual || "—")}</b></div>
+        ${node.plan ? `<div class="otd-tl-date"><span class="k">计划</span><b>${esc(node.plan)}</b></div>` : ""}
+        ${note ? `<div class="otd-tl-note">${esc(note)}</div>` : ""}
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+function otdOptions(list, selected, allLabel = "全部") {
+  return [`<option value="">${allLabel}</option>`]
     .concat(
       list.map(
         (item) => `<option value="${esc(item)}" ${item === selected ? "selected" : ""}>${esc(item)}</option>`
@@ -2228,61 +2520,100 @@ function otdOptions(list, selected) {
 }
 
 function renderOtdPage() {
-  const all = state.otdOrders || [];  const rows = otdFilteredOrders();
-  const metrics = otdMetrics(rows);
-  const companies = [...new Set(all.map((r) => r.company).filter(Boolean))].slice(0, 40);
-  const customers = [...new Set(all.map((r) => r.customer).filter(Boolean))].slice(0, 60);
+  const all = state.otdOrders || [];
+  const rows = otdFilteredOrders();
+  const metrics = otdViewMetrics();
   const filters = state.otdFilters || {};
-  const updateDate = state.updatedAt ? state.updatedAt.toLocaleDateString("zh-CN") : "-";
+  const companies = [...new Set(all.map((row) => row.company).filter(Boolean))].slice(0, 40);
+  const customers = [...new Set(all.map((row) => row.customer).filter(Boolean))].slice(0, 60);
+  const updateDate = state.updatedAt
+    ? state.updatedAt.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" })
+    : "—";
   const targetLead = 45;
-  const reach = targetLead > 0 ? Math.min(100, Math.round((targetLead / Math.max(metrics.leadDays, 0.1)) * 100)) : 0;
+  const reach = Math.min(100, Math.round((targetLead / Math.max(metrics.leadDays, 0.1)) * 100));
+  const tableRows = otdTableRows(rows);
+  const timelineRow = otdTimelineRow(rows);
+  const shippedDays = timelineRow && timelineRow.shipDate ? daysBetween(timelineRow.orderDate, timelineRow.shipDate) : null;
+  const scope = otdHasFilters() ? "筛选结果 · 订单明细样本" : "近 12 个月";
+  const funnel = otdFunnelBars(metrics);
+  const lateRows = otdLateRows();
 
   app.innerHTML = `<div class="otd-app">
-    ${state.error ? `<div class="otd-error">数据读取失败：${esc(state.error)} · 表 ${esc((state.tableNames || []).length)} 张</div>` : ""}    <header class="otd-header">
-      <div class="otd-title">
-        <span class="otd-logo">📊</span>
-        <div>
-          <h1>ERP OTD 全生命周期</h1>
-          <p>订单交付周期分析 · 数据更新 ${updateDate}</p>
+    <div class="otd-canvas">
+      ${state.error ? `<div class="otd-error">数据读取失败：${esc(state.error)} · 已加载 ${esc((state.tableNames || []).length)} 张表</div>` : ""}
+      <header class="otd-header">
+        <div class="otd-heading">
+          <h1>OTD 全生命周期</h1>
+          <div class="otd-updated">数据更新日期：${updateDate}${sdkReady ? "" : `<span class="otd-demo">本地演示</span>`}</div>
         </div>
-      </div>
-      <div class="otd-filters">
-        <label>公司${`<select id="f-company">${otdOptions(companies, filters.company)}</select>`}</label>
-        <label>客户${`<select id="f-customer">${otdOptions(customers, filters.customer)}</select>`}</label>
-        <label>订单号<input id="f-search" value="${esc(filters.search || "")}" placeholder="搜索订单号" /></label>
-        <label>期间<select id="f-period">
-          <option value="">近 12 个月</option>
-          <option value="90" ${filters.period === "90" ? "selected" : ""}>近 3 个月</option>
-          <option value="180" ${filters.period === "180" ? "selected" : ""}>近 6 个月</option>
-        </select></label>
-      </div>
-    </header>
+        <div class="otd-filters">
+          <label><span>公司</span><select id="f-company">${otdOptions(companies, filters.company)}</select></label>
+          <label><span>客户</span><select id="f-customer">${otdOptions(customers, filters.customer)}</select></label>
+          <label><span>订单号</span><input id="f-search" value="${esc(filters.search || "")}" placeholder="输入订单号" /></label>
+          <label><span>期间</span><select id="f-period">
+            <option value="" ${!filters.period ? "selected" : ""}>近 12 个月</option>
+            <option value="180" ${filters.period === "180" ? "selected" : ""}>近 6 个月</option>
+            <option value="90" ${filters.period === "90" ? "selected" : ""}>近 3 个月</option>
+          </select></label>
+          ${otdHasFilters() ? `<button class="otd-reset" id="f-reset">重置</button>` : ""}
+        </div>
+        <button class="otd-analysis-btn" id="otd-analysis-btn">分析目录</button>
+      </header>
 
-    <section class="otd-hero">
-      <div class="otd-big">
-        <div class="otd-big-label">订单平均交付天数</div>
-        <div class="otd-big-value">${metrics.leadDays.toFixed(0)}<small>天</small></div>
-        <div class="otd-big-meta">目标 ${targetLead} 天 · 达成率 ${reach}%</div>
-        <div class="otd-big-sub">订单 ${fmt(metrics.orders)} · 已交付 ${fmt(metrics.delivered)} · 准时率 ${metrics.onTimeRate.toFixed(1)}% · 平均超期 ${metrics.avgDelay.toFixed(1)} 天</div>
-      </div>
-      <div class="otd-chips">${otdStageCards(metrics)}</div>
-    </section>
+      <section class="otd-hero">
+        <div class="otd-big">
+          <svg class="otd-big-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M7 3.5h7.2L19 8.2V20.5H7z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M14 3.8V8.3h4.2M9.6 12h6.2M9.6 15.4h6.2M9.6 18.6h4.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <div class="otd-big-label">订单平均交付天数</div>
+          <div class="otd-big-value">${metrics.leadDays.toFixed(1)}<small>天</small></div>
+          <div class="otd-big-lines">
+            <div>订单数：${fmt(metrics.orders)} 张</div>
+            <div>目标：${targetLead} 天</div>
+            <div>达成率：${reach}%</div>
+          </div>
+        </div>
+        ${otdStageCards(metrics)}
+      </section>
 
-    <section class="otd-row">
-      <div class="otd-card otd-card-funnel">
-        <div class="otd-card-head"><h2>订单漏斗模型</h2><span>近 12 个月</span></div>
-        ${otdFunnelBars(metrics)}
-      </div>
-      <div class="otd-card otd-card-track">
-        <div class="otd-card-head"><h2>订单追踪</h2><span>按订单日期倒序 · 共 ${fmt(rows.length)} 张</span></div>
-        ${otdTable(rows)}
-      </div>
-    </section>
+      <section class="otd-row">
+        <div class="otd-card otd-card-funnel">
+          <div class="otd-card-head"><h2>订单漏斗模型</h2></div>
+          ${funnel}
+        </div>
+        <div class="otd-card otd-card-track">
+          <div class="otd-card-head">
+            <h2>订单追踪 <span class="otd-scope">${scope}</span></h2>
+            <div class="otd-card-tools">
+              <label class="otd-mini"><span>状态</span><select id="f-status">
+                <option value="" ${!state.otdStatusFilter ? "selected" : ""}>全部</option>
+                <option value="正常" ${state.otdStatusFilter === "正常" ? "selected" : ""}>正常</option>
+                <option value="延误" ${state.otdStatusFilter === "延误" ? "selected" : ""}>延误</option>
+                <option value="未交付" ${state.otdStatusFilter === "未交付" ? "selected" : ""}>未交付</option>
+              </select></label>
+              <label class="otd-check"><input type="checkbox" id="f-risk" ${state.otdRiskOnly ? "checked" : ""}/><span class="otd-radio"></span>仅看有风险</label>
+            </div>
+          </div>
+          ${otdTable(tableRows)}
+        </div>
+      </section>
 
-    <section class="otd-card">
-      <div class="otd-card-head"><h2>节点追踪</h2><span>最新订单 ${esc(rows[0]?.bill || "-")}</span></div>
-      ${otdTimeline(rows)}
-    </section>
+      <section class="otd-card otd-card-node">
+        <div class="otd-card-head">
+          <h2>节点追踪 <span class="otd-scope">${timelineRow ? esc(timelineRow.bill) : "—"}</span></h2>
+        </div>
+        <div class="otd-node-body">
+          <div class="otd-node-kpi">
+            <div class="k">订单交付</div>
+            <div class="v">${shippedDays === null ? "—" : Math.round(shippedDays)}<small>天</small></div>
+            <div class="s">${timelineRow ? esc(timelineRow.node || "") : ""}</div>
+          </div>
+          ${otdTimeline(rows)}
+        </div>
+        ${otdLateTable(lateRows)}
+      </section>
+    </div>
   </div>`;
 
   const bind = (id, key, parse) => {
@@ -2290,19 +2621,75 @@ function renderOtdPage() {
     if (!el) return;
     el.addEventListener("change", () => {
       state.otdFilters = { ...(state.otdFilters || {}), [key]: parse ? parse(el.value) : el.value };
+      state.otdSelected = "";
       renderOtdPage();
     });
   };
   bind("f-company", "company");
   bind("f-customer", "customer");
   bind("f-period", "period");
-  const search = document.getElementById("f-search");
-  if (search) {
-    search.addEventListener("input", () => {
-      state.otdFilters = { ...(state.otdFilters || {}), search: search.value };
+
+  const status = document.getElementById("f-status");
+  if (status) {
+    status.addEventListener("change", () => {
+      state.otdStatusFilter = status.value;
       renderOtdPage();
     });
   }
+  const risk = document.getElementById("f-risk");
+  if (risk) {
+    risk.addEventListener("change", () => {
+      state.otdRiskOnly = risk.checked;
+      renderOtdPage();
+    });
+  }
+  const reset = document.getElementById("f-reset");
+  if (reset) {
+    reset.addEventListener("click", () => {
+      state.otdFilters = {};
+      state.otdStatusFilter = "";
+      state.otdRiskOnly = false;
+      state.otdSelected = "";
+      renderOtdPage();
+    });
+  }
+
+  const search = document.getElementById("f-search");
+  if (search) {
+    let timer = null;
+    search.addEventListener("input", () => {
+      const value = search.value;
+      state.otdFilters = { ...(state.otdFilters || {}), search: value };
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        renderOtdPage();
+        const next = document.getElementById("f-search");
+        if (next) {
+          next.focus();
+          next.setSelectionRange(value.length, value.length);
+        }
+      }, 220);
+    });
+  }
+
+  app.querySelectorAll("tr[data-bill]").forEach((tr) => {
+    tr.addEventListener("click", () => {
+      state.otdSelected = tr.getAttribute("data-bill") || "";
+      renderOtdPage();
+    });
+  });
+
+  app.querySelectorAll("[data-stage]").forEach((el) => {
+    el.addEventListener("click", () => {
+      state.otdDrill = el.getAttribute("data-stage") || "";
+      state.otdDrillFilter = "";
+      renderCockpit();
+    });
+  });
+
+  const analysisBtn = document.getElementById("otd-analysis-btn");
+  if (analysisBtn) analysisBtn.addEventListener("click", openAnalysisDrawer);
+
   if (sdkReady) dash.setRendered().catch(() => {});
 }
 
@@ -2311,19 +2698,1115 @@ function mapOtdOrders(rows) {
     bill: String(row["订单号"] || ""),
     customer: String(row["客户"] || ""),
     company: String(row["公司"] || ""),
-    orderDate: String(row["订单日期"] || ""),
-    dueDate: String(row["承诺交期"] || ""),
-    approveDate: String(row["审核日期"] || ""),
-    shipDate: String(row["出库日期"] || ""),
-    invoiceDate: String(row["开票日期"] || ""),
+    orderDate: normDay(row["订单日期"]),
+    dueDate: normDay(row["承诺交期"]),
+    approveDate: normDay(row["审核日期"]),
+    shipDate: normDay(row["出库日期"]),
+    invoiceDate: normDay(row["开票日期"]),
     node: String(row["当前节点"] || ""),
     status: String(row["状态"] || ""),
     delay: Number(row["超期天数"]) || 0,
   }));
 }
 
+const OTD_DRILL_META = {
+  营销: { cards: ["预测数量和金额", "数量金额占比", "客户金额占比"], table: "营销明细", dataKey: "orders" },
+  计划: { cards: ["预测数量和金额", "齐套关键物料", "库存周转天数"], table: "计划明细", dataKey: "orders" },
+  采购: { cards: ["采购数量和金额", "准交率", "仓退/验退分布"], table: "采购订单明细", dataKey: "orders" },
+  制造: { cards: ["制造达成趋势", "生产进度分布", "损耗分析"], table: "制造明细", dataKey: "delivered" },
+  仓储: { cards: ["仓储任务分布", "准交率", "库龄分布"], table: "库存任务明细", dataKey: "delivered" },
+  结算: { cards: ["结算金额分布", "销售变现天数", "利润变化趋势"], table: "结算明细", dataKey: "invoiced" },
+};
+
+function otdDrillCard(title, body) {
+  return `<div class="otd-drill-card"><h3>${esc(title)}</h3>${body}</div>`;
+}
+
+function otdDrillMonthly(rows, key) {
+  const map = {};
+  for (const row of rows) {
+    const day = key === "delivered" ? row.shipDate : key === "invoiced" ? row.invoiceDate : row.orderDate;
+    if (!day) continue;
+    const month = day.slice(0, 7);
+    map[month] = (map[month] || 0) + 1;
+  }
+  const months = Object.keys(map).sort().slice(-10);
+  if (!months.length) return `<div class="otd-empty">暂无数据</div>`;
+  const max = Math.max(...months.map((month) => map[month]), 1);
+  const legend = key === "delivered" ? "出库订单 · 按出库月份" : key === "invoiced" ? "开票订单 · 按开票月份" : "订单数 · 按订单月份";
+  return `<div class="otd-drill-chart">${months
+    .map((month) => {
+      const value = map[month];
+      const height = Math.max(7, Math.round((value / max) * 100));
+      return `<div class="otd-drill-bar" style="height:${height}%"><b>${value}</b><span>${month.slice(5)}</span></div>`;
+    })
+    .join("")}</div><div class="otd-drill-legend">${legend}</div>`;
+}
+
+function otdDrillStatus(metrics) {
+  const total = Math.max(metrics.orders, 1);
+  const items = [
+    ["待出库", Math.max(metrics.orders - metrics.delivered, 0), "#C9CED6"],
+    ["已出库", Math.max(metrics.delivered - metrics.invoiced, 0), "#2B6CFF"],
+    ["已开票", metrics.invoiced, "#12A150"],
+  ];
+  return `<div class="otd-drill-hbars">${items
+    .map(
+      ([label, value, color]) => `<div class="otd-drill-hbar">
+        <span>${label}</span>
+        <div class="track"><i style="width:${((value / total) * 100).toFixed(1)}%;background:${color}"></i></div>
+        <b>${fmt(value)}</b>
+      </div>`
+    )
+    .join("")}</div><div class="otd-drill-legend">当前节点分布 · 近 12 个月</div>`;
+}
+
+function otdDrillCustomers(rows) {
+  const map = new Map();
+  for (const row of rows) {
+    if (!row.customer) continue;
+    map.set(row.customer, (map.get(row.customer) || 0) + 1);
+  }
+  const top = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (!top.length) return `<div class="otd-empty">暂无数据</div>`;
+  const max = Math.max(...top.map((item) => item[1]), 1);
+  return `<div class="otd-drill-hbars">${top
+    .map(
+      ([name, value]) => `<div class="otd-drill-hbar">
+        <span title="${esc(name)}">${esc(name)}</span>
+        <div class="track"><i style="width:${((value / max) * 100).toFixed(1)}%;background:#2B6CFF"></i></div>
+        <b>${value}</b>
+      </div>`
+    )
+    .join("")}</div><div class="otd-drill-legend">TOP 客户 · 订单样本</div>`;
+}
+
+function otdDrillTreemap(rows) {
+  const map = new Map();
+  for (const row of rows) {
+    const customer = row.customer || "其他";
+    map.set(customer, (map.get(customer) || 0) + 1);
+  }
+  const top = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  if (!top.length) return `<div class="otd-empty">暂无数据</div>`;
+  const colors = ["#F6C453", "#EFA13C", "#37B7B0", "#3FAE7A", "#7A73FA", "#9C8CF5", "#4A90E2", "#8A94A6"];
+  return `<div class="otd-drill-treemap">${top
+    .map(
+      ([name, value], index) => `<div class="tile" style="background:${colors[index % colors.length]}">
+        <b title="${esc(name)}">${esc(name)}</b>
+        <span>${value}</span>
+      </div>`
+    )
+    .join("")}</div><div class="otd-drill-legend">客户金额占比 · 订单数（金额已隐藏）</div>`;
+}
+
+function otdDrillMonthlyField(rows, field, legend) {
+  const map = {};
+  for (const row of rows) {
+    const day = String(row[field] || "");
+    if (!day) continue;
+    const month = day.slice(0, 7);
+    map[month] = (map[month] || 0) + 1;
+  }
+  const months = Object.keys(map).sort().slice(-10);
+  if (!months.length) return `<div class="otd-empty">暂无数据</div>`;
+  const max = Math.max(...months.map((month) => map[month]), 1);
+  return `<div class="otd-drill-chart">${months
+    .map((month) => {
+      const value = map[month];
+      const height = Math.max(7, Math.round((value / max) * 100));
+      return `<div class="otd-drill-bar" style="height:${height}%"><b>${value}</b><span>${month.slice(5)}</span></div>`;
+    })
+    .join("")}</div><div class="otd-drill-legend">${legend}</div>`;
+}
+
+function otdDrillGauge(value, unit, note, bar) {
+  const pct = Math.max(0, Math.min(100, Number(bar) || 0));
+  return `<div class="otd-drill-gauge">
+    <div class="big">${value}<small>${unit}</small></div>
+    <div class="track"><i style="width:${pct.toFixed(1)}%"></i></div>
+    <div class="note">${esc(note)}</div>
+  </div>`;
+}
+
+function otdDrillProgress(rows) {
+  const map = {};
+  for (const row of rows) {
+    const key = String(row["交付进度"] || "待接入");
+    map[key] = (map[key] || 0) + 1;
+  }
+  const items = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (!items.length) return `<div class="otd-empty">暂无数据</div>`;
+  const max = Math.max(...items.map((item) => item[1]), 1);
+  return `<div class="otd-drill-hbars">${items
+    .map(
+      ([label, value]) => `<div class="otd-drill-hbar">
+        <span>${esc(label)}</span>
+        <div class="track"><i style="width:${((value / max) * 100).toFixed(1)}%;background:#2B6CFF"></i></div>
+        <b>${value}</b>
+      </div>`
+    )
+    .join("")}</div><div class="otd-drill-legend">生产订单 · 交付进度</div>`;
+}
+
+function otdDrillPlaceholder(note) {
+  return `<div class="otd-drill-placeholder">
+    <div class="mark">◌</div>
+    <div class="t">数据源待接入</div>
+    <div class="n">${esc(note)}</div>
+  </div>`;
+}
+
+function otdDrillFirst(stage, baseRows, orderRows) {
+  const base = baseRows || [];
+  if (stage === "营销") return otdDrillCombo(orderRows);
+  if (stage === "计划") {
+    return base.length ? otdDrillComboField(base, "生产订单日期", "计划排程") : `<div class="otd-empty">明细表待灌数</div>`;
+  }
+  if (stage === "采购") {
+    return base.length ? otdDrillComboField(base, "采购日期", "采购订单数 · 金额已隐藏") : `<div class="otd-empty">明细表待灌数</div>`;
+  }
+  if (stage === "制造") {
+    return base.length ? otdDrillComboField(base, "生产日期", "生产订单数") : `<div class="otd-empty">明细表待灌数</div>`;
+  }
+  if (stage === "仓储") {
+    return base.length ? otdDrillComboField(base, "出库日期", "出库订单数") : `<div class="otd-empty">明细表待灌数</div>`;
+  }
+  if (stage === "结算") {
+    return base.length ? otdDrillComboField(base, "应收日期", "应收单数 · 金额已隐藏") : `<div class="otd-empty">明细表待灌数</div>`;
+  }
+  return otdDrillMonthly(orderRows, "orders");
+}
+
+function otdDrillCombo(rows) {
+  const map = {};
+  for (const row of rows) {
+    if (!row.orderDate) continue;
+    const month = row.orderDate.slice(0, 7);
+    map[month] = (map[month] || 0) + 1;
+  }
+  const months = Object.keys(map).sort().slice(-10);
+  if (!months.length) return `<div class="otd-empty">暂无数据</div>`;
+  return otdDrillComboHtml(months, months.map((month) => map[month]), "订单数");
+}
+
+function otdDrillComboField(rows, field, label) {
+  const map = {};
+  for (const row of rows) {
+    const day = String(row[field] || "");
+    if (!day) continue;
+    const month = day.slice(0, 7);
+    map[month] = (map[month] || 0) + 1;
+  }
+  const months = Object.keys(map).sort().slice(-10);
+  if (!months.length) return `<div class="otd-empty">暂无数据</div>`;
+  return otdDrillComboHtml(months, months.map((month) => map[month]), label);
+}
+
+function otdDrillComboHtml(months, values, label) {
+  const max = Math.max(...values, 1);
+  const total = values.reduce((sum, value) => sum + value, 0) || 1;
+  let acc = 0;
+  const points = values
+    .map((value, index) => {
+      acc += value;
+      const x = (index / Math.max(months.length - 1, 1)) * 100;
+      const y = 100 - (acc / total) * 100;
+      return `${x},${y}`;
+    })
+    .join(" ");
+  return `<div class="otd-combo">
+    <div class="otd-combo-bars">${values
+      .map((value) => `<div class="otd-combo-bar" style="height:${Math.max(6, (value / max) * 100)}%"><b>${value}</b></div>`)
+      .join("")}</div>
+    <svg class="otd-combo-line" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${points}" fill="none" stroke="#EFA13C" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+    <div class="otd-combo-x">${months.map((month) => `<span>${month.slice(5)}</span>`).join("")}</div>
+  </div><div class="otd-drill-legend"><i style="background:#2B6CFF"></i>${esc(label)} <i style="background:#EFA13C"></i>累计占比</div>`;
+}
+
+function otdDrillSecond(stage, stageMap, metrics, baseRows, drillRows) {
+  const get = (name) => stageMap[name] || {};
+  const rate = (row) => numOr(row["达成率"], 0);
+  if (stage === "营销") return otdDrillCombo(drillRows);
+  if (stage === "计划") return otdDrillPlaceholder("金蝶无齐套/库存水位时间戳");
+  if (stage === "采购") {
+    return otdDrillGauge(rate(get("采购")).toFixed(1), "%", "≤7天入库 · 采购订单→首次入库", rate(get("采购")));
+  }
+  if (stage === "制造") return otdDrillProgress(baseRows || []);
+  if (stage === "仓储") {
+    return otdDrillGauge(rate(get("仓储")).toFixed(1), "%", "≤18天出库 · 订单→出库", rate(get("仓储")));
+  }
+  if (stage === "结算") {
+    const settle = get("结算");
+    const days = numOr(settle["平均天数"], 0);
+    return otdDrillGauge(days.toFixed(1), "天", "出库→开票 · 金额已隐藏", Math.min(100, (days / 45) * 100));
+  }
+  return otdDrillStatus(metrics);
+}
+
+function otdDrillThird(stage, baseRows, orderRows) {
+  if (stage === "营销") return otdDrillTreemap(orderRows);
+  const titles = {
+    计划: "库存周转天数",
+    采购: "仓退/验退分布",
+    制造: "损耗分析",
+    仓储: "库龄分布",
+    结算: "利润变化趋势",
+  };
+  return otdDrillPlaceholder(`${titles[stage] || "指标"} 当前没有对应数据源`);
+}
+
+function otdDrillStatusOptions(stage) {
+  if (stage === "营销") return ["全部", "正常", "延误", "未交付"];
+  if (stage === "计划" || stage === "采购" || stage === "制造") return ["全部", "正常", "超期"];
+  if (stage === "仓储") return ["全部", "正常", "延误"];
+  if (stage === "结算") return ["全部", "已回款", "部分回款", "未回款"];
+  return ["全部"];
+}
+
+function otdDrillBaseTable(stage, rows, filter) {
+  const configs = {
+    计划: {
+      cols: ["销售订单号", "生产订单号", "物料编码", "数量", "销售订单日期", "生产订单日期", "计划周期天数", "预警"],
+      fields: ["销售订单号", "生产订单号", "物料编码", "数量", "销售订单日期", "生产订单日期", "计划周期天数", "预警"],
+      alert: "预警",
+    },
+    采购: {
+      cols: ["采购订单号", "供应商", "物料编码", "采购日期", "采购数量", "入库数量", "未交量", "采购周期天数", "预警"],
+      fields: ["采购订单号", "供应商", "物料编码", "采购日期", "采购数量", "入库数量", "未交量", "采购周期天数", "预警"],
+      alert: "预警",
+    },
+    制造: {
+      cols: ["生产订单号", "物料编码", "计划数量", "入库数量", "实际开工", "实际完工", "制造周期天数", "预警"],
+      fields: ["生产订单号", "物料编码", "计划数量", "入库数量", "实际开工", "实际完工", "制造周期天数", "预警"],
+      alert: "预警",
+    },
+    仓储: {
+      cols: ["订单号", "客户", "出库单号", "出库日期", "仓储天数", "状态"],
+      fields: ["订单号", "客户", "出库单号", "出库日期", "仓储天数", "状态"],
+      alert: "状态",
+    },
+    结算: {
+      cols: ["应收单号", "客户", "应收日期", "应收金额", "已收款金额", "回款比例", "核销状态"],
+      fields: ["应收单号", "客户", "应收日期", "应收金额", "已收款金额", "回款比例", "核销状态"],
+      alert: "状态",
+      money: [3, 4],
+    },
+  };
+  const config = configs[stage];
+  if (!config) return `<div class="otd-empty">暂无明细</div>`;
+  let list = rows.slice();
+  if (filter && filter !== "全部") {
+    list = list.filter((row) => String(row[config.alert] || "") === filter);
+  }
+  if (!list.length) return `<div class="otd-empty">暂无符合条件的明细</div>`;
+  const showMoney = cfg().showMoney;
+  const width = (100 / config.cols.length).toFixed(2);
+  return `<div class="otd-drill-table-wrap"><table class="otd-table otd-table-drill">
+    <colgroup>${config.cols.map(() => `<col style="width:${width}%"/>`).join("")}</colgroup>
+    <thead><tr>${config.cols.map((column) => `<th>${column}</th>`).join("")}</tr></thead>
+    <tbody>${list
+      .slice(0, 20)
+      .map((row) => `<tr>${config.fields
+        .map((field, index) => {
+          let value = row[field];
+          if (value === undefined || value === null || value === "") value = "—";
+          if (config.money && config.money.includes(index) && !showMoney) value = "—";
+          if (field === "预警" || field === "状态" || field === "核销状态" || field === "交付进度") {
+            const cls = ["超期", "延误", "未回款"].includes(String(value))
+              ? "st-bad"
+              : ["正常", "已完工", "已回款"].includes(String(value))
+                ? "st-ok"
+                : "st-muted";
+            return `<td class="${cls}">${esc(value)}</td>`;
+          }
+          if (index === 0 || /日期|开工|完工/.test(field)) return `<td class="mono">${esc(value)}</td>`;
+          return `<td class="ellipsis">${esc(value)}</td>`;
+        })
+        .join("")}</tr>`)
+      .join("")}</tbody>
+  </table></div>`;
+}
+
+function otdDrillKpi360(stage, stageMap, metrics, updateDate) {
+  const get = (name) => stageMap[name] || {};
+  const current = get(stage);
+  const plan = get("计划");
+  const purchase = get("采购");
+  const mfg = get("制造");
+  const warehouse = get("仓储");
+  const settle = get("结算");
+  const pct = (row) => `${numOr(row["达成率"], 0).toFixed(1)}%`;
+  const days = (row) => numOr(row["平均天数"], 0).toFixed(1);
+  const cov = (row) => numOr(row["覆盖率"], 0);
+  const base = (row) => numOr(row["基数"], 0);
+  const orders = metrics.orders;
+  const delivered = metrics.delivered;
+  const invoiced = metrics.invoiced;
+  const scheduled = base(plan) || Math.round((orders * cov(plan)) / 100);
+  const received = Math.round((base(purchase) * cov(purchase)) / 100);
+  const completed = Math.round((base(mfg) * cov(mfg)) / 100);
+  const tiles = {
+    营销: [
+      ["销量完成率", pct(current), "", "达标率"],
+      ["实际销量", fmt(orders), "张", "近12个月"],
+      ["订单数", fmt(orders), "张", "去重"],
+      ["收入完成率", `${metrics.onTimeRate.toFixed(1)}%`, "", "准时率"],
+      ["已出库", fmt(delivered), "张", ""],
+      ["已开票", fmt(invoiced), "张", ""],
+      ["销售变现天数", days(settle), "天", "出库→开票"],
+      ["回款比例", pct(settle), "", "收款/应收"],
+      ["平均交付", metrics.leadDays.toFixed(1), "天", "订单→出库"],
+    ],
+    计划: [
+      ["需求满足率", pct(plan), "", "有生产订单占比"],
+      ["需求数量", fmt(orders), "张", ""],
+      ["已排程数量", fmt(scheduled), "张", "关联销售订单"],
+      ["生产达成率", pct(mfg), "", "≤25天占比"],
+      ["实际产出", fmt(delivered), "张", ""],
+      ["计划产出", fmt(orders), "张", ""],
+      ["平均计划周期", days(plan), "天", "订单→生产"],
+      ["齐套率", "待接入", "", ""],
+      ["平均库龄", "待接入", "", ""],
+    ],
+    采购: [
+      ["准交率", pct(purchase), "", "≤7天入库"],
+      ["采购订单", fmt(base(purchase)), "张", ""],
+      ["有入库", fmt(received), "张", "覆盖率 " + cov(purchase).toFixed(1) + "%"],
+      ["平均采购天数", days(purchase), "天", "订单→首次入库"],
+      ["采购覆盖率", cov(purchase).toFixed(1) + "%", "", "有入库订单"],
+      ["平均送货天数", "待接入", "", ""],
+      ["合格率", "待接入", "", ""],
+      ["应付账款天数", "待接入", "", ""],
+      ["合格供方", "待接入", "", ""],
+    ],
+    制造: [
+      ["达成率", pct(mfg), "", "≤25天完工"],
+      ["生产订单", fmt(base(mfg)), "张", ""],
+      ["完工入库", fmt(completed), "张", "覆盖率 " + cov(mfg).toFixed(1) + "%"],
+      ["平均生产天数", days(mfg), "天", "订单→完工"],
+      ["产出效率", "待接入", "", ""],
+      ["OEE", "待接入", "", ""],
+      ["合格率", "待接入", "", ""],
+      ["工单异常数量", "待接入", "", ""],
+      ["日产量", "待接入", "", ""],
+    ],
+    仓储: [
+      ["出库达成率", pct(warehouse), "", "≤18天出库"],
+      ["已出库", fmt(delivered), "张", ""],
+      ["仓储覆盖率", cov(warehouse).toFixed(1) + "%", "", "已出库/订单"],
+      ["平均发货时长", days(warehouse), "天", "订单→出库"],
+      ["库存周转天数", "待接入", "", ""],
+      ["库容利用率", "待接入", "", ""],
+      ["平均处理时长", "待接入", "", ""],
+      ["当日入库量", "待接入", "", ""],
+      ["当日出库量", "待接入", "", ""],
+    ],
+    结算: [
+      ["回款比例", pct(settle), "", "收款/应收"],
+      ["已开票", fmt(invoiced), "张", ""],
+      ["开票覆盖率", cov(settle).toFixed(1) + "%", "", "已开票/已出库"],
+      ["平均开票周期", days(settle), "天", "出库→开票"],
+      ["销售变现天数", days(settle), "天", ""],
+      ["逾期率", "待接入", "", ""],
+      ["收入完成率", "待接入", "", ""],
+      ["应收回款额", "待接入", "", ""],
+      ["退货数量", "待接入", "", ""],
+    ],
+  };
+  const stageNames = ["营销", "计划", "采购", "制造", "仓储", "结算"];
+  const matrix = stageNames
+    .map((name) => {
+      const row = stageMap[name] || {};
+      const rate = numOr(row["达成率"], 0);
+      return `<div><div class="m-l">${name}</div><div class="m-v">${rate.toFixed(1)}%</div></div>`;
+    })
+    .join("");
+  return `<div class="otd-drill-kpi">
+    <div class="otd-drill-kpi-head"><h3>供应链 KPI 360</h3><span class="apqc"><i></i>APQC</span></div>
+    <div class="sub">参考 SCOR12.0 与 APQC 行业经验</div>
+    <div class="otd-drill-kpi-grid">${tiles[stage]
+      .map(([label, value, unit, note]) => {
+        const muted = value === "待接入";
+        return `<div class="otd-drill-kpi-tile ${muted ? "muted" : ""}">
+          <div class="l">${label}</div>
+          <div class="v">${value}${unit ? `<small>${unit}</small>` : ""}</div>
+          <div class="n">${note || ""}</div>
+        </div>`;
+      })
+      .join("")}</div>
+    <div class="otd-drill-matrix">${matrix}</div>
+    <div class="otd-drill-kpi-foot">订单去重 ${fmt(orders)} 张 · 已排除作废</div>
+  </div>`;
+}
+
+function otdDrillStatusBoxes(stage, stageMap, metrics) {
+  const get = (name) => stageMap[name] || {};
+  const orders = metrics.orders;
+  const delivered = metrics.delivered;
+  const invoiced = metrics.invoiced;
+  let processed;
+  let pending;
+  let late;
+  let labels;
+  if (stage === "采购") {
+    const row = get("采购");
+    const base = numOr(row["基数"], 0);
+    processed = Math.round((base * numOr(row["覆盖率"], 0)) / 100);
+    pending = Math.max(base - processed, 0);
+    late = Math.round(processed * (1 - numOr(row["达成率"], 0) / 100));
+    labels = ["已入库数量", "未入库数量", "超期", "例外", "异常"];
+  } else if (stage === "计划") {
+    const row = get("计划");
+    processed = numOr(row["基数"], 0) || Math.round((orders * numOr(row["覆盖率"], 0)) / 100);
+    pending = Math.max(orders - processed, 0);
+    const hit = String(row["指标口径"] || "").match(/周期≤19天占比\s*([\d.]+)%/);
+    const rate = hit ? Number(hit[1]) : numOr(row["达成率"], 0);
+    late = Math.round(processed * (1 - rate / 100));
+    labels = ["已排程数量", "待排程数量", "超期", "例外", "异常"];
+  } else if (stage === "制造") {
+    const row = get("制造");
+    const base = numOr(row["基数"], 0);
+    processed = Math.round((base * numOr(row["覆盖率"], 0)) / 100);
+    pending = Math.max(base - processed, 0);
+    late = Math.round(processed * (1 - numOr(row["达成率"], 0) / 100));
+    labels = ["已完工数量", "在制数量", "超期", "例外", "异常"];
+  } else if (stage === "仓储") {
+    processed = delivered;
+    pending = Math.max(orders - delivered, 0);
+    late = Math.round(delivered * (1 - numOr(get("仓储")["达成率"], 0) / 100));
+    labels = ["已出库数量", "待出库数量", "超期", "例外", "异常"];
+  } else if (stage === "结算") {
+    processed = invoiced;
+    pending = Math.max(delivered - invoiced, 0);
+    late = 0;
+    labels = ["已开票数量", "待开票数量", "逾期", "例外", "异常"];
+  } else {
+    processed = delivered;
+    pending = Math.max(orders - delivered, 0);
+    late = Math.round(delivered * (1 - metrics.onTimeRate / 100));
+    labels = ["已处理数量", "待处理数量", "延期", "例外", "异常"];
+  }
+  const total = Math.max(processed + pending, 1);
+  const boxes = [
+    ["已处理数量", fmt(processed), `完成率 ${((processed / total) * 100).toFixed(1)}%`, (processed / total) * 100],
+    ["待处理数量", fmt(pending), `占比 ${((pending / total) * 100).toFixed(1)}%`, (pending / total) * 100],
+    ["延期", late ? fmt(late) : "—", late ? `占已处理 ${((late / Math.max(processed, 1)) * 100).toFixed(1)}%` : "待接入", late ? (late / Math.max(processed, 1)) * 100 : 0],
+    ["例外", "—", "待接入", 0],
+  ];
+  return boxes
+    .map(
+      ([label, value, note, pct]) => `<div class="otd-drill-box">
+        <div class="k">${label}</div>
+        <div class="v">${value}</div>
+        <div class="bar"><i style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></i></div>
+        <div class="r">${note}</div>
+      </div>`
+    )
+    .join("");
+}
+
+function otdDrillDonut(stage, stageMap, metrics) {
+  const ok = Math.max(0, Math.min(100, metrics.onTimeRate));
+  const late = Math.round(metrics.delivered * (1 - ok / 100));
+  return `<div class="otd-drill-exception">
+    <div class="t">订单异常</div>
+    <div class="otd-drill-donut" style="--ok:${ok}%"><span>${fmt(late)}</span></div>
+    <div class="otd-drill-legend"><i class="ok"></i>准时 ${ok.toFixed(1)}%<br/><i class="bad"></i>超期 ${(100 - ok).toFixed(1)}%</div>
+  </div>`;
+}
+
+function otdDrillTable(stage, rows, filter) {
+  const columns = {
+    营销: ["订单号", "客户", "公司", "订单日期", "承诺交期", "当前节点", "状态", "超期"],
+    计划: ["订单号", "客户", "公司", "订单日期", "承诺交期", "当前节点", "状态", "超期"],
+    采购: ["订单号", "客户", "公司", "订单日期", "承诺交期", "出库日期", "当前节点", "状态"],
+    制造: ["订单号", "客户", "公司", "订单日期", "承诺交期", "出库日期", "当前节点", "状态"],
+    仓储: ["订单号", "客户", "公司", "订单日期", "承诺交期", "出库日期", "开票日期", "状态"],
+    结算: ["订单号", "客户", "公司", "出库日期", "开票日期", "当前节点", "超期", "状态"],
+  };
+  let list = rows.slice();
+  if (filter === "正常" || filter === "延误" || filter === "未交付") {
+    list = list.filter((row) => row.status === filter);
+  }
+  list.sort((a, b) => String(b.orderDate).localeCompare(String(a.orderDate)));
+  if (!list.length) return `<div class="otd-empty">暂无符合条件的订单</div>`;
+  const cells = (row) => {
+    if (stage === "营销" || stage === "计划") {
+      return [row.bill, row.customer, row.company, row.orderDate, row.dueDate || "—", row.node || "—", row.status || "—", row.delay > 0 ? `+${row.delay}` : "—"];
+    }
+    if (stage === "仓储") {
+      return [row.bill, row.customer, row.company, row.orderDate, row.dueDate || "—", row.shipDate || "—", row.invoiceDate || "—", row.status || "—"];
+    }
+    if (stage === "结算") {
+      return [row.bill, row.customer, row.company, row.shipDate || "—", row.invoiceDate || "—", row.node || "—", row.delay > 0 ? `+${row.delay}` : "—", row.status || "—"];
+    }
+    return [row.bill, row.customer, row.company, row.orderDate, row.dueDate || "—", row.shipDate || "—", row.node || "—", row.status || "—"];
+  };
+  return `<div class="otd-drill-table-wrap"><table class="otd-table otd-table-drill">
+    <colgroup><col style="width:16%"/><col style="width:15%"/><col style="width:12%"/><col style="width:11%"/><col style="width:11%"/><col style="width:11%"/><col style="width:11%"/><col style="width:13%"/></colgroup>
+    <thead><tr>${columns[stage].map((column) => `<th>${column}</th>`).join("")}</tr></thead>
+    <tbody>${list
+      .slice(0, 20)
+      .map((row) => {
+        const values = cells(row);
+        return `<tr data-bill="${esc(row.bill)}">${values
+          .map((value, index) => {
+            if (index === 0 || index === 3 || index === 4 || index === 5) return `<td class="mono">${esc(value)}</td>`;
+            if (columns[stage][index] === "状态") {
+              const cls = value === "延误" ? "st-bad" : value === "未交付" ? "st-muted" : "st-ok";
+              return `<td class="${cls}">${esc(value)}</td>`;
+            }
+            if (columns[stage][index] === "超期") return `<td class="mono ${value !== "—" ? "danger" : ""}">${esc(value)}</td>`;
+            return `<td class="ellipsis">${esc(value)}</td>`;
+          })
+          .join("")}</tr>`;
+      })
+      .join("")}</tbody>
+  </table></div>`;
+}
+
+function renderOtdDrill(stage) {
+  const meta = OTD_DRILL_META[stage];
+  if (!meta) {
+    state.otdDrill = "";
+    renderOtdPage();
+    return;
+  }
+  const rows = otdFilteredOrders();
+  const metrics = otdViewMetrics();
+  const stageMap = otdRowsToMap(state.data && state.data.otdStage, "阶段");
+  const drillRows = stage === "仓储" || stage === "结算" ? rows.filter((row) => row.shipDate) : rows;
+  const baseMap = {
+    计划: state.data && state.data.planDetail,
+    采购: state.data && state.data.purchaseDetail,
+    制造: state.data && state.data.productionDetail,
+    仓储: state.data && state.data.storageDetail,
+    结算: state.data && state.data.settlementDetail,
+  };
+  const baseRows = (baseMap[stage] || []).filter(Boolean);
+  const hasBase = baseRows.length > 0;
+  const updateDate = state.updatedAt
+    ? state.updatedAt.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" })
+    : "—";
+
+  app.innerHTML = `<div class="otd-app">
+    <div class="otd-canvas">
+      <div class="otd-drill-band">
+        <button class="otd-back" id="otd-back" title="返回 OTD 总览">←</button>
+        <h1>OTD 全生命周期 - ${stage}</h1>
+        <button class="otd-analysis-btn" id="otd-analysis-btn">分析目录</button>
+      </div>
+
+      <div class="otd-drill-layout">
+        <div class="otd-drill-left">
+          <section class="otd-drill-cards">
+            ${otdDrillCard(meta.cards[0], otdDrillFirst(stage, baseRows, drillRows))}
+            ${otdDrillCard(meta.cards[1], otdDrillSecond(stage, stageMap, metrics, baseRows, drillRows))}
+            ${otdDrillCard(meta.cards[2], otdDrillThird(stage, baseRows, drillRows))}
+          </section>
+
+          <section class="otd-card otd-drill-detail">
+            <div class="otd-drill-detail-head">
+              <div class="otd-drill-detail-title">
+                <h2>${meta.table}</h2>
+                <span>数据更新日期：${updateDate}</span>
+                <span class="otd-drill-link">口径说明</span>
+                ${sdkReady ? "" : `<span class="otd-demo">本地演示</span>`}
+              </div>
+              <div class="otd-card-tools">
+                <label class="otd-mini"><span>状态</span><select id="otd-drill-status">
+                  ${otdDrillStatusOptions(stage)
+                    .map((option) => {
+                      const value = option === "全部" ? "" : option;
+                      return `<option value="${value}" ${state.otdDrillFilter === value ? "selected" : ""}>${option}</option>`;
+                    })
+                    .join("")}
+                </select></label>
+              </div>
+            </div>
+            <div class="otd-drill-tabs"><span class="active">状态(Status)</span><span>时间(Due)</span><span>异常</span></div>
+            <div class="otd-drill-status-row">
+              ${otdDrillStatusBoxes(stage, stageMap, metrics)}
+              ${otdDrillDonut(stage, stageMap, metrics)}
+            </div>
+            ${hasBase ? otdDrillBaseTable(stage, baseRows, state.otdDrillFilter) : otdDrillTable(stage, drillRows, state.otdDrillFilter)}
+          </section>
+        </div>
+        ${otdDrillKpi360(stage, stageMap, metrics, updateDate)}
+      </div>
+    </div>
+  </div>`;
+
+  const back = document.getElementById("otd-back");
+  if (back) {
+    back.addEventListener("click", () => {
+      state.otdDrill = "";
+      state.otdDrillFilter = "";
+      renderCockpit();
+    });
+  }
+  const status = document.getElementById("otd-drill-status");
+  if (status) {
+    status.addEventListener("change", () => {
+      state.otdDrillFilter = status.value;
+      renderOtdDrill(stage);
+    });
+  }
+  app.querySelectorAll("tr[data-bill]").forEach((tr) => {
+    tr.addEventListener("click", () => {
+      state.otdDrill = "";
+      state.otdSelected = tr.getAttribute("data-bill") || "";
+      renderCockpit();
+    });
+  });
+  const analysisBtn = document.getElementById("otd-analysis-btn");
+  if (analysisBtn) analysisBtn.addEventListener("click", openAnalysisDrawer);
+  if (sdkReady) dash.setRendered().catch(() => {});
+}
+
+const OTD_ANALYSIS_META = {
+  仓储任务分布: { group: "仓储", source: "storage", chart: "monthly", field: "出库日期", chartTitle: "出库任务分布", tableTitle: "库存任务明细" },
+  库存任务明细: { group: "仓储", source: "storage", chart: "status", chartTitle: "出库状态分布", tableTitle: "库存任务明细" },
+  生产进度分布: { group: "制造", source: "production", chart: "progress", chartTitle: "生产进度分布", tableTitle: "制造明细" },
+  制造达成趋势: { group: "制造", source: "production", chart: "monthly", field: "生产日期", chartTitle: "月度生产订单", tableTitle: "制造明细" },
+  销售变现天数: { group: "财务", source: "settlement", chart: "monthly", field: "应收日期", chartTitle: "月度应收单", tableTitle: "结算明细" },
+  不良原因分析: { group: "质量", source: "defect", chart: "defect", chartTitle: "不合格数量分布", tableTitle: "不合格明细" },
+  仓退验退分析: { group: "仓储", note: "金蝶无退货/验退分类数据" },
+  合格率分析: { group: "质量", source: "quality", chart: "quality", chartTitle: "检验合格率", tableTitle: "检验明细" },
+  库存水位分析: { group: "库存", source: "inventory", chart: "warehouse", chartTitle: "库存水位分布", tableTitle: "库存明细" },
+  库存周转天数: { group: "库存", note: "库存快照/出库成本未接入" },
+  库龄分析: { group: "库存", note: "库龄批次数据未接入" },
+  利润变化趋势: { group: "财务", source: "profit", chart: "profit", chartTitle: "月度销售/采购单量", tableTitle: "月度趋势" },
+  平均检验时长: { group: "质量", source: "inspection", chart: "monthly", field: "检验日期", chartTitle: "月度检验单量", tableTitle: "检验明细" },
+  齐套关键物料: { group: "计划", note: "BOM 与库存关联未接入" },
+  损耗分析: { group: "制造", note: "BOM 实耗与报废数据未接入" },
+  物流进度分析: { group: "物流", note: "承运商字段 0% 覆盖" },
+  物流时长分析: { group: "物流", note: "签收时间未接入" },
+  运输方式及费用分布: { group: "物流", note: "运输费用字段未接入" },
+};
+
+function otdAnalysisKpis(meta, stageMap, metrics) {
+  const get = (name) => stageMap[name] || {};
+  if (meta.source === "storage") {
+    const row = get("仓储");
+    return [
+      ["已出库", fmt(metrics.delivered), "张", "订单去重"],
+      ["仓储达成率", numOr(row["达成率"], 0).toFixed(1), "%", "≤18天出库"],
+      ["平均仓储天数", numOr(row["平均天数"], 0).toFixed(1), "天", "订单→出库"],
+      ["订单覆盖率", numOr(row["覆盖率"], 0).toFixed(1), "%", "已出库/订单"],
+    ];
+  }
+  if (meta.source === "production") {
+    const row = get("制造");
+    const base = numOr(row["基数"], 0);
+    const completed = Math.round((base * numOr(row["覆盖率"], 0)) / 100);
+    return [
+      ["生产订单", fmt(base), "张", "近12个月"],
+      ["完工入库", fmt(completed), "张", "覆盖率 " + numOr(row["覆盖率"], 0).toFixed(1) + "%"],
+      ["制造达成率", numOr(row["达成率"], 0).toFixed(1), "%", "≤25天完工"],
+      ["平均生产天数", numOr(row["平均天数"], 0).toFixed(1), "天", "订单→完工"],
+    ];
+  }
+  if (meta.source === "settlement") {
+    const row = get("结算");
+    return [
+      ["已开票", fmt(metrics.invoiced), "张", "订单去重"],
+      ["开票覆盖率", numOr(row["覆盖率"], 0).toFixed(1), "%", "已开票/已出库"],
+      ["平均开票周期", numOr(row["平均天数"], 0).toFixed(1), "天", "出库→开票"],
+      ["回款比例", numOr(row["达成率"], 0).toFixed(1), "%", "收款/应收"],
+    ];
+  }
+  if (meta.source === "inventory") {
+    const rows = (state.data && state.data.inventory) || [];
+    const materials = new Set(rows.map((row) => row["物料"]).filter(Boolean));
+    const warehouses = new Set(rows.map((row) => row["仓库"]).filter(Boolean));
+    const total = rows.reduce((sum, row) => sum + numOr(row["数量"], 0), 0);
+    return [
+      ["物料数", fmt(materials.size), "个", "库存快照"],
+      ["仓库数", fmt(warehouses.size), "个", ""],
+      ["总库存数量", fmt(Math.round(total)), "", "当前快照"],
+      ["平均物料库存", materials.size ? fmt(Math.round(total / materials.size)) : "0", "", "总数量/物料数"],
+    ];
+  }
+  if (meta.source === "profit") {
+    const sales = (state.data && state.data.salesMonth) || [];
+    const purchase = (state.data && state.data.purchaseMonth) || [];
+    const salesQty = sales.reduce((sum, row) => sum + numOr(row["单量"], 0), 0);
+    const purchaseQty = purchase.reduce((sum, row) => sum + numOr(row["单量"], 0), 0);
+    return [
+      ["销售单量", fmt(salesQty), "单", "近12个月"],
+      ["采购单量", fmt(purchaseQty), "单", ""],
+      ["月份数", fmt(Math.max(sales.length, purchase.length)), "个", ""],
+      ["单量差", fmt(salesQty - purchaseQty), "单", "销售-采购"],
+    ];
+  }
+  if (meta.source === "inspection") {
+    const rows = (state.data && state.data.inspectionDetail) || [];
+    const avg = rows.length ? rows.reduce((sum, row) => sum + numOr(row["检验时长天数"], 0), 0) / rows.length : 0;
+    const iqc = rows.filter((row) => String(row["业务类型"]).includes("来料")).length;
+    const base = numOr((stageMap["制造"] || {})["基数"], 0);
+    return [
+      ["检验单", fmt(rows.length), "张", "近12个月"],
+      ["平均检验时长", avg.toFixed(1), "天", "来料检验"],
+      ["来料检验", fmt(iqc), "张", "IQC"],
+      ["覆盖率", base ? ((rows.length / base) * 100).toFixed(1) : "0.0", "%", "检验/生产订单"],
+    ];
+  }
+  if (meta.source === "quality") {
+    const rows = (state.data && state.data.inspectionDetail) || [];
+    const qty = rows.reduce((sum, row) => sum + numOr(row["检验数量"], 0), 0);
+    const qualified = rows.reduce((sum, row) => sum + numOr(row["合格数量"], 0), 0);
+    const unqualified = rows.reduce((sum, row) => sum + numOr(row["不合格数量"], 0), 0);
+    return [
+      ["合格率", qty ? ((qualified / qty) * 100).toFixed(1) : "0.0", "%", "合格/检验数量"],
+      ["检验数量", fmt(qty), "", "近12个月"],
+      ["不合格数量", fmt(unqualified), "", ""],
+      ["检验单", fmt(rows.length), "张", ""],
+    ];
+  }
+  if (meta.source === "defect") {
+    const rows = (state.data && state.data.inspectionDetail) || [];
+    const qty = rows.reduce((sum, row) => sum + numOr(row["检验数量"], 0), 0);
+    const unqualified = rows.reduce((sum, row) => sum + numOr(row["不合格数量"], 0), 0);
+    const badBills = rows.filter((row) => numOr(row["不合格数量"], 0) > 0 || String(row["检验结果"]) === "不合格").length;
+    const suppliers = new Set(rows.map((row) => row["供应商"]).filter(Boolean));
+    return [
+      ["不合格数量", fmt(unqualified), "", "IQC"],
+      ["不合格单", fmt(badBills), "张", ""],
+      ["不合格率", qty ? ((unqualified / qty) * 100).toFixed(1) : "0.0", "%", "不合格/检验数量"],
+      ["供应商数", fmt(suppliers.size), "家", "涉及供应商"],
+    ];
+  }
+  return [];
+}
+
+function otdAnalysisChart(meta, rows, metrics) {
+  if (meta.chart === "monthly") {
+    const legend = `${meta.chartTitle} · 按${meta.field}`;
+    return otdDrillMonthlyField(rows, meta.field, legend);
+  }
+  if (meta.chart === "progress") return otdDrillProgress(rows);
+  if (meta.chart === "status") return otdDrillStatus(metrics);
+  if (meta.chart === "warehouse") return otdAnalysisWarehouse((state.data && state.data.inventory) || []);
+  if (meta.chart === "profit") return otdAnalysisProfit((state.data && state.data.salesMonth) || [], (state.data && state.data.purchaseMonth) || []);
+  if (meta.chart === "quality") {
+    const rows = (state.data && state.data.inspectionDetail) || [];
+    const qty = rows.reduce((sum, row) => sum + numOr(row["检验数量"], 0), 0);
+    const qualified = rows.reduce((sum, row) => sum + numOr(row["合格数量"], 0), 0);
+    const rate = qty ? (qualified / qty) * 100 : 0;
+    return otdDrillGauge(rate.toFixed(1), "%", "合格数量 / 检验数量", rate);
+  }
+  if (meta.chart === "defect") return otdAnalysisDefect((state.data && state.data.inspectionDetail) || []);
+  return `<div class="otd-empty">暂无数据</div>`;
+}
+
+function otdAnalysisWarehouse(rows) {
+  const map = new Map();
+  for (const row of rows) {
+    const warehouse = String(row["仓库"] || "未分类");
+    map.set(warehouse, (map.get(warehouse) || 0) + numOr(row["数量"], 0));
+  }
+  const top = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  if (!top.length) return `<div class="otd-empty">暂无库存快照</div>`;
+  const max = Math.max(...top.map((item) => item[1]), 1);
+  return `<div class="otd-drill-hbars otd-analysis-hbars">${top
+    .map(
+      ([warehouse, qty]) => `<div class="otd-drill-hbar">
+        <span title="${esc(warehouse)}">${esc(warehouse)}</span>
+        <div class="track"><i style="width:${((qty / max) * 100).toFixed(1)}%;background:#2B6CFF"></i></div>
+        <b>${fmt(qty)}</b>
+      </div>`
+    )
+    .join("")}</div><div class="otd-drill-legend">按仓库汇总 · 当前库存快照</div>`;
+}
+
+function otdAnalysisDefect(rows) {
+  const bad = rows.filter((row) => numOr(row["不合格数量"], 0) > 0);
+  if (!bad.length) {
+    return `<div class="otd-drill-placeholder"><div class="mark">✓</div><div class="t">本期无不合格</div><div class="n">IQC 检验全部合格</div></div>`;
+  }
+  const map = new Map();
+  for (const row of bad) {
+    const key = String(row["业务类型"] || "未分类");
+    map.set(key, (map.get(key) || 0) + numOr(row["不合格数量"], 0));
+  }
+  const top = [...map.entries()].sort((a, b) => b[1] - a[1]);
+  const max = Math.max(...top.map((item) => item[1]), 1);
+  return `<div class="otd-drill-hbars">${top
+    .map(
+      ([label, value]) => `<div class="otd-drill-hbar">
+        <span title="${esc(label)}">${esc(label)}</span>
+        <div class="track"><i style="width:${((value / max) * 100).toFixed(1)}%;background:#E5484D"></i></div>
+        <b>${fmt(value)}</b>
+      </div>`
+    )
+    .join("")}</div><div class="otd-drill-legend">不合格数量 · 金蝶未维护不良原因，按业务类型汇总</div>`;
+}
+
+function otdAnalysisProfit(sales, purchase) {
+  const map = new Map();
+  for (const row of sales) {
+    const month = String(row["月份"] || "");
+    if (month) map.set(month, { sales: numOr(row["单量"], 0), purchase: 0 });
+  }
+  for (const row of purchase) {
+    const month = String(row["月份"] || "");
+    if (!month) continue;
+    if (!map.has(month)) map.set(month, { sales: 0, purchase: 0 });
+    map.get(month).purchase = numOr(row["单量"], 0);
+  }
+  const months = [...map.keys()].sort().slice(-12);
+  if (!months.length) return `<div class="otd-empty">暂无月度数据</div>`;
+  const max = Math.max(...months.map((month) => Math.max(map.get(month).sales, map.get(month).purchase)), 1);
+  return `<div class="otd-profit-chart">${months
+    .map((month) => {
+      const item = map.get(month);
+      return `<div class="otd-profit-group">
+        <div class="otd-profit-bars">
+          <i style="height:${((item.sales / max) * 100).toFixed(1)}%;background:#2B6CFF"></i>
+          <i style="height:${((item.purchase / max) * 100).toFixed(1)}%;background:#F59E0B"></i>
+        </div>
+        <span>${month.slice(2)}</span>
+      </div>`;
+    })
+    .join("")}</div><div class="otd-drill-legend"><i style="background:#2B6CFF"></i>销售单量 <i style="background:#F59E0B"></i>采购单量 · 金额已隐藏</div>`;
+}
+
+function otdAnalysisTable(type, rows) {
+  const configs = {
+    storage: {
+      cols: ["订单号", "客户", "出库单号", "出库日期", "仓储天数", "状态"],
+      fields: ["订单号", "客户", "出库单号", "出库日期", "仓储天数", "状态"],
+      widths: [22, 18, 15, 16, 13, 16],
+    },
+    production: {
+      cols: ["生产订单号", "物料编码", "计划数量", "入库数量", "实际开工", "实际完工", "制造周期天数", "预警"],
+      fields: ["生产订单号", "物料编码", "计划数量", "入库数量", "实际开工", "实际完工", "制造周期天数", "预警"],
+      widths: [18, 14, 12, 12, 14, 14, 8, 8],
+    },
+    settlement: {
+      cols: ["应收单号", "客户", "应收日期", "应收金额", "已收款金额", "回款比例", "状态"],
+      fields: ["应收单号", "客户", "应收日期", "应收金额", "已收款金额", "回款比例", "状态"],
+      money: [3, 4],
+      widths: [18, 18, 14, 14, 14, 10, 12],
+    },
+    inventory: {
+      cols: ["物料", "仓库", "数量"],
+      fields: ["物料", "仓库", "数量"],
+      widths: [34, 36, 30],
+    },
+    inspection: {
+      cols: ["检验单号", "检验日期", "业务类型", "检验时长天数", "检验结果", "状态"],
+      fields: ["检验单号", "检验日期", "业务类型", "检验时长天数", "检验结果", "状态"],
+      widths: [20, 14, 16, 16, 16, 18],
+    },
+    quality: {
+      cols: ["检验单号", "检验日期", "业务类型", "检验数量", "合格数量", "不合格数量", "检验结果", "状态"],
+      fields: ["检验单号", "检验日期", "业务类型", "检验数量", "合格数量", "不合格数量", "检验结果", "状态"],
+      widths: [15, 14, 12, 11, 11, 13, 13, 11],
+    },
+    defect: {
+      cols: ["检验单号", "检验日期", "业务类型", "物料编码", "不合格数量", "供应商", "状态"],
+      fields: ["检验单号", "检验日期", "业务类型", "物料编码", "不合格数量", "供应商", "状态"],
+      widths: [15, 14, 12, 13, 11, 24, 11],
+    },
+    profit: {
+      cols: ["月份", "销售单量", "采购单量", "差额"],
+      fields: ["月份", "销售单量", "采购单量", "差额"],
+      widths: [25, 25, 25, 25],
+    },
+  };
+  if (type === "defect") {
+    rows = rows.filter((row) => numOr(row["不合格数量"], 0) > 0);
+  }
+  if (type === "profit") {
+    const map = new Map();
+    for (const row of (state.data && state.data.salesMonth) || []) {
+      map.set(row["月份"], { 月份: row["月份"], 销售单量: numOr(row["单量"], 0), 采购单量: 0 });
+    }
+    for (const row of (state.data && state.data.purchaseMonth) || []) {
+      if (!map.has(row["月份"])) map.set(row["月份"], { 月份: row["月份"], 销售单量: 0, 采购单量: 0 });
+      map.get(row["月份"]).采购单量 = numOr(row["单量"], 0);
+    }
+    rows = [...map.values()]
+      .sort((a, b) => String(b["月份"]).localeCompare(String(a["月份"])))
+      .slice(0, 12)
+      .map((row) => ({ ...row, 差额: row.销售单量 - row.采购单量 }));
+  }
+  const config = configs[type];
+  if (!config) return `<div class="otd-empty">暂无明细</div>`;
+  if (!rows.length) return `<div class="otd-empty">明细表待灌数</div>`;
+  const showMoney = cfg().showMoney;
+  const widths = config.widths || config.cols.map(() => 100 / config.cols.length);
+  return `<div class="otd-drill-table-wrap"><table class="otd-table otd-table-drill">
+    <colgroup>${widths.map((width) => `<col style="width:${width}%"/>`).join("")}</colgroup>
+    <thead><tr>${config.cols.map((column) => `<th>${column}</th>`).join("")}</tr></thead>
+    <tbody>${rows
+      .slice(0, 20)
+      .map((row) => `<tr>${config.fields
+        .map((field, index) => {
+          let value = row[field];
+          if (value === undefined || value === null || value === "") value = "—";
+          if (config.money && config.money.includes(index) && !showMoney) value = "—";
+          if (field === "状态" || field === "预警" || field === "核销状态" || field === "检验结果") {
+            const cls = ["延误", "超期", "未回款", "不合格"].includes(String(value))
+              ? "st-bad"
+              : ["正常", "已完工", "已回款", "合格"].includes(String(value))
+                ? "st-ok"
+                : "st-muted";
+            return `<td class="${cls}">${esc(value)}</td>`;
+          }
+          if (index === 0 || /日期|开工|完工/.test(field)) return `<td class="mono">${esc(value)}</td>`;
+          return `<td class="ellipsis">${esc(value)}</td>`;
+        })
+        .join("")}</tr>`)
+      .join("")}</tbody>
+  </table></div>`;
+}
+
+function openAnalysisDrawer() {
+  const existing = document.getElementById("otd-drawer");
+  if (existing) existing.remove();
+  const stageItems = ["营销", "计划", "采购", "制造", "仓储", "结算"];
+  const analysisKeys = Object.keys(OTD_ANALYSIS_META);
+  const groups = ["仓储", "制造", "财务", "质量", "库存", "物流", "计划"];
+  const drawer = document.createElement("div");
+  drawer.id = "otd-drawer";
+  drawer.className = "otd-drawer-overlay";
+  drawer.innerHTML = `<aside class="otd-drawer">
+    <div class="otd-drawer-head"><h2>分析目录</h2><button class="otd-drawer-close" id="otd-drawer-close">×</button></div>
+    <div class="otd-drawer-body">
+      <div class="otd-drawer-group"><div class="g">OTD 阶段下钻</div>${stageItems
+        .map((stage) => `<button class="otd-drawer-item" data-drawer-stage="${stage}"><span class="dot">↗</span>${stage}</button>`)
+        .join("")}</div>
+      ${groups
+        .map((group) => {
+          const items = analysisKeys.filter((key) => OTD_ANALYSIS_META[key].group === group);
+          if (!items.length) return "";
+          return `<div class="otd-drawer-group"><div class="g">${group}</div>${items
+            .map((key) => `<button class="otd-drawer-item" data-drawer-analysis="${key}"><span class="dot">▦</span>${key}</button>`)
+            .join("")}</div>`;
+        })
+        .join("")}
+    </div>
+  </aside>`;
+  document.body.appendChild(drawer);
+  const close = () => drawer.remove();
+  drawer.addEventListener("click", (event) => {
+    if (event.target === drawer) close();
+  });
+  const closeBtn = document.getElementById("otd-drawer-close");
+  if (closeBtn) closeBtn.addEventListener("click", close);
+  drawer.querySelectorAll("[data-drawer-stage]").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.otdDrill = button.getAttribute("data-drawer-stage") || "";
+      state.otdAnalysis = "";
+      state.otdDrillFilter = "";
+      close();
+      renderCockpit();
+    });
+  });
+  drawer.querySelectorAll("[data-drawer-analysis]").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.otdAnalysis = button.getAttribute("data-drawer-analysis") || "";
+      state.otdDrill = "";
+      state.otdDrillFilter = "";
+      close();
+      renderCockpit();
+    });
+  });
+}
+
+function renderAnalysis(key) {
+  const meta = OTD_ANALYSIS_META[key];
+  if (!meta) {
+    state.otdAnalysis = "";
+    renderCockpit();
+    return;
+  }
+  const stageMap = otdRowsToMap(state.data && state.data.otdStage, "阶段");
+  const metrics = otdViewMetrics();
+  const updateDate = state.updatedAt
+    ? state.updatedAt.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" })
+    : "—";
+  const sourceMap = {
+    storage: state.data && state.data.storageDetail,
+    production: state.data && state.data.productionDetail,
+    settlement: state.data && state.data.settlementDetail,
+    inventory: state.data && state.data.inventory,
+    inspection: state.data && state.data.inspectionDetail,
+    quality: state.data && state.data.inspectionDetail,
+    defect: state.data && state.data.inspectionDetail,
+  };
+  const rows = meta.source === "profit" ? [] : (meta.source ? sourceMap[meta.source] : []) || [];
+  const kpis = meta.source ? otdAnalysisKpis(meta, stageMap, metrics) : [];
+  const chart = meta.source ? otdAnalysisChart(meta, rows, metrics) : "";
+  const table = meta.source ? otdAnalysisTable(meta.source, rows) : "";
+
+  app.innerHTML = `<div class="otd-app">
+    <div class="otd-canvas">
+      <header class="otd-analysis-head">
+        <button class="otd-back" id="otd-back" title="返回 OTD">←</button>
+        <div class="otd-analysis-title">
+          <h1>${esc(key)}</h1>
+          <span>数据更新日期：${updateDate}${sdkReady ? "" : `<span class="otd-demo">本地演示</span>`}</span>
+        </div>
+        <button class="otd-analysis-btn" id="otd-analysis-btn">分析目录</button>
+      </header>
+      ${
+        kpis.length
+          ? `<section class="otd-analysis-kpis">${kpis
+              .map(
+                ([label, value, unit, note]) => `<div class="otd-analysis-kpi">
+                  <div class="l">${label}</div>
+                  <div class="v">${value}<small>${unit || ""}</small></div>
+                  <div class="n">${note || ""}</div>
+                </div>`
+              )
+              .join("")}</section>`
+          : ""
+      }
+      ${
+        meta.source
+          ? `<section class="otd-analysis-body">
+              <div class="otd-analysis-card">
+                <div class="head"><h3>${meta.chartTitle}</h3><span>近 12 个月 · 明细样本</span></div>
+                ${chart}
+              </div>
+              <div class="otd-analysis-card otd-analysis-table">
+                <div class="head"><h3>${meta.tableTitle}</h3><span>${meta.source === "profit" ? "近 12 个月 · 金额已隐藏" : `明细样本 ${fmt(rows.length)} 条`}</span></div>
+                ${table}
+              </div>
+            </section>`
+          : `<section class="otd-analysis-placeholder-card">
+              <div class="otd-drill-placeholder">
+                <div class="mark">◌</div>
+                <div class="t">数据源待接入</div>
+                <div class="n">${esc(meta.note || "当前没有对应数据源")}</div>
+              </div>
+            </section>`
+      }
+    </div>
+  </div>`;
+
+  const back = document.getElementById("otd-back");
+  if (back) {
+    back.addEventListener("click", () => {
+      state.otdAnalysis = "";
+      state.otdDrill = "";
+      renderCockpit();
+    });
+  }
+  const menu = document.getElementById("otd-analysis-btn");
+  if (menu) menu.addEventListener("click", openAnalysisDrawer);
+  if (sdkReady) dash.setRendered().catch(() => {});
+}
+
 function renderCockpit() {
-  renderOtdPage();
+  if (state.otdAnalysis) renderAnalysis(state.otdAnalysis);
+  else if (state.otdDrill) renderOtdDrill(state.otdDrill);
+  else renderOtdPage();
 }
 
 function renderConfig() {
@@ -2337,7 +3820,7 @@ function renderConfig() {
     `<label class="check"><input type="checkbox" data-section="${key}" ${c.sections[key] ? "checked" : ""}/> ${label}</label>`;
 
   app.innerHTML = `<div class="config-layout">
-    <div class="preview">${cockpitHtml()}</div>
+    <div class="preview"><div class="preview-otd"><div class="preview-otd-title">OTD 全生命周期</div><div class="preview-otd-sub">订单交付周期 · 8 阶段 · 订单漏斗 · 节点追踪</div><div class="preview-otd-note">保存配置后返回仪表盘查看完整看板</div></div></div>
     <aside class="config-form">
       <h2>${t.config}</h2>
       <label>${t.title}<input id="cfg-title" value="${esc(c.title)}" /></label>
@@ -2491,9 +3974,6 @@ async function init() {
   }
   await loadData();
   render();
-  if (sdkReady && !state.salesCustomer) {
-    loadSalesCustomers().then(() => render());
-  }
 }
 
 init();
