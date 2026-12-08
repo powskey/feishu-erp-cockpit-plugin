@@ -509,8 +509,7 @@ const DEFAULTS = {
 const state = {
   mode: sdkReady ? dash.state : "View",
   view: "otd",
-  mapMode: "china",
-  config: { dataConditions: [], customConfig: {} },
+  mapMode: "china",  config: { dataConditions: [], customConfig: {} },
   theme: null,
   data: null,
   tableNames: [],
@@ -2498,3 +2497,4 @@ async function init() {
 }
 
 init();
+window.__otdState = state;
