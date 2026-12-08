@@ -3781,6 +3781,166 @@ button.primary:hover { filter: brightness(1.08); }
   white-space: nowrap;
 }
 
+/* ---------- per-order process map ---------- */
+.otd-map-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 24px;
+  padding: 0 2px 10px;
+}
+
+.otd-map-meta span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.otd-map-meta i {
+  font-style: normal;
+  font-size: 9px;
+  color: var(--otd-faint);
+}
+
+.otd-map-meta b {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--otd-ink);
+}
+
+.otd-process-map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1200 / 560;
+  min-height: 460px;
+  margin-top: 2px;
+}
+
+.otd-map-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.otd-map-node {
+  position: absolute;
+  width: 13.33%;
+  height: 10%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 7px 9px;
+  border: 1px solid var(--otd-line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+  min-width: 0;
+  text-align: center;
+}
+
+.otd-map-name {
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--otd-body);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.otd-map-state {
+  font-size: 8.5px;
+  line-height: 12px;
+  color: var(--otd-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.otd-map-node.is-done {
+  border-color: #abefc6;
+  background: #f6fef9;
+}
+
+.otd-map-node.is-done .otd-map-name { color: #067647; }
+.otd-map-node.is-done .otd-map-state { color: #12b76a; }
+
+.otd-map-node.is-doing {
+  border-color: #fedf89;
+  background: #fffcf5;
+}
+
+.otd-map-node.is-doing .otd-map-name { color: #b54708; }
+.otd-map-node.is-doing .otd-map-state { color: #dc6803; }
+
+.otd-map-node.is-current {
+  border-color: #2b6cff;
+  background: #eff6ff;
+  box-shadow: 0 0 0 3px rgba(43, 108, 255, 0.12), 0 10px 22px -16px rgba(23, 92, 211, 0.5);
+  z-index: 2;
+}
+
+.otd-map-node.is-current .otd-map-name { color: #175cd3; }
+.otd-map-node.is-current .otd-map-state { color: #2b6cff; font-weight: 600; }
+
+.otd-map-node.is-todo {
+  border-color: #e7ebf2;
+  background: #fff;
+  opacity: 0.78;
+}
+
+.otd-map-node.is-na {
+  border-style: dashed;
+  border-color: #e7ebf2;
+  background: #fbfcfd;
+  opacity: 0.62;
+}
+
+.otd-map-badge {
+  position: absolute;
+  top: -9px;
+  right: 8px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #175cd3, #2b6cff);
+  color: #fff;
+  font-size: 8px;
+  line-height: 16px;
+  letter-spacing: 0.2px;
+  box-shadow: 0 4px 10px -5px rgba(23, 92, 211, 0.7);
+}
+
+.otd-map-note {
+  padding-top: 4px;
+  font-size: 9px;
+  color: var(--otd-faint);
+}
+
+.otd-map-label {
+  position: absolute;
+  z-index: 1;
+  font-size: 8px;
+  color: var(--otd-faint);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.otd-map-label.is-vertical {
+  writing-mode: vertical-rl;
+  letter-spacing: 1px;
+}
+
+@media (max-width: 1100px) {
+  .otd-process-map { min-height: 430px; }
+  .otd-map-node { padding: 5px 6px; }
+  .otd-map-name { font-size: 9px; }
+  .otd-map-state { font-size: 8px; }
+}
+
 /* ---------- boot skeleton ---------- */
 .otd-boot .otd-skeleton-hero,
 .otd-boot .otd-skeleton-stage,

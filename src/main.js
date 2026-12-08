@@ -2784,83 +2784,136 @@ function otdOrderFlow(row) {
   const hasInvoice = Boolean(row.invoiceDate);
   const approved = Boolean(row.approveDate);
   const status = row.node || "";
-  const currentKey = hasInvoice ? "销售发票" : hasShip ? "应收单" : status === "待出库" ? "销售出库" : "销售订单";
-  const currentTag = hasInvoice ? "已开票" : hasShip ? "待开票" : status === "待出库" ? "待出库" : status || "当前";
-  const nodes = OTD_ORDER_FLOW.map((key) => {
-    let state = "todo";
-    let date = "";
-    let note = "";
-    if (key === "销售订单") {
-      state = "done";
-      date = row.orderDate;
-      note = row.approveDate ? `审核 ${row.approveDate}` : "";
-    } else if (["MPS计划", "MRP计划", "生产订单", "生产领料", "生产汇报", "生产入库"].includes(key)) {
-      state = hasShip ? "done" : approved ? "doing" : "todo";
-      note = hasShip ? "已流转" : approved ? "进行中" : "";
-    } else if (key === "发货通知") {
-      state = hasShip ? "done" : approved ? "doing" : "todo";
-      note = hasShip ? "已流转" : approved ? "进行中" : "";
-    } else if (key === "销售出库") {
-      state = hasShip ? "done" : status === "待出库" ? "current" : "todo";
-      date = hasShip ? row.shipDate : "";
-      note = hasShip ? (row.delay > 0 ? `超期 ${row.delay} 天` : "") : status === "待出库" ? "待出库" : "";
-    } else if (key === "应收单") {
-      state = hasInvoice ? "done" : hasShip ? "current" : "todo";
-      note = hasInvoice ? "已开票" : hasShip ? "待开票" : "";
-    } else if (key === "销售发票") {
-      state = hasInvoice ? "done" : "todo";
-      date = hasInvoice ? row.invoiceDate : "";
-      note = hasInvoice ? "" : "待开票";
+  const currentKey = hasInvoice ? "销售增值税专用发票" : hasShip ? "应收单" : status === "待出库" ? "销售出库单" : "销售订单";
+
+  const stateOf = (key) => {
+    if (key === "销售订单") return { state: "done", text: row.orderDate };
+    if (["MPS计划订单", "生产订单", "生产领料", "生产汇报", "生产入库"].includes(key)) {
+      return {
+        state: hasShip ? "done" : approved ? "doing" : "todo",
+        text: hasShip ? "已流转" : approved ? "进行中" : "未开始",
+      };
     }
-    return { key, state, date, note };
-  });
-  const branchState = hasShip ? "done" : approved ? "doing" : "todo";
-  const branchNote = hasShip ? "已流转" : approved ? "进行中" : "—";
-  return `<div class="otd-order-flow-stack">
-    <div class="otd-order-flow-wrap">
-      <div class="otd-order-flow">
-        <div class="otd-of-line"></div>
-        ${nodes
-          .map(
-            (node) => `<div class="otd-of-node is-${node.state}">
-              ${node.key === currentKey ? `<span class="otd-of-tag">${esc(currentTag)}</span>` : ""}
-              <div class="otd-of-name">${node.key}</div>
-              <span class="otd-of-dot"></span>
-              <div class="otd-of-date">${node.date ? esc(node.date) : node.note || "—"}</div>
-            </div>`
-          )
-          .join("")}
-      </div>
-    </div>
-    <div class="otd-order-branch">
-      <span class="otd-ob-label">采购支链</span>
-      <div class="otd-ob-track">
-        ${["采购申请", "采购订单", "收料通知", "采购入库"]
-          .map(
-            (name) => `<span class="otd-ob-node is-${branchState}" title="按订单状态推算">${name}</span>`
-          )
-          .join(`<span class="otd-ob-arrow">›</span>`)}
-        <span class="otd-ob-note">${branchNote}</span>
-      </div>
-    </div>
-  </div>`;
+    if (key === "发货通知单") {
+      return {
+        state: hasShip ? "done" : approved ? "doing" : "todo",
+        text: hasShip ? "已流转" : approved ? "进行中" : "未开始",
+      };
+    }
+    if (key === "销售出库单") {
+      return {
+        state: hasShip ? "done" : status === "待出库" ? "current" : "todo",
+        text: hasShip ? row.shipDate : status === "待出库" ? "待出库" : "未开始",
+      };
+    }
+    if (key === "应收单") {
+      return {
+        state: hasInvoice ? "done" : hasShip ? "current" : "todo",
+        text: hasInvoice ? "已开票" : hasShip ? "待开票" : "未开始",
+      };
+    }
+    if (key === "销售增值税专用发票") {
+      return {
+        state: hasInvoice ? "done" : "todo",
+        text: hasInvoice ? row.invoiceDate : "待开票",
+      };
+    }
+    return { state: "na", text: "按需" };
+  };
+
+  const nodes = [
+    ["调拨申请单", 100, 40],
+    ["直接调拨单", 300, 40],
+    ["退货通知单", 700, 40],
+    ["销售退货单", 900, 40],
+    ["发货通知单", 500, 190],
+    ["销售出库单", 700, 190],
+    ["应收单", 900, 190],
+    ["销售增值税专用发票", 1100, 190],
+    ["销售订单", 100, 340],
+    ["MPS计划订单", 300, 340],
+    ["生产订单", 500, 340],
+    ["生产领料", 700, 340],
+    ["生产汇报", 900, 340],
+    ["生产入库", 1100, 340],
+    ["MRP计划订单", 300, 480],
+    ["采购申请单", 500, 480],
+    ["采购订单", 700, 480],
+    ["收料通知单", 900, 480],
+    ["采购入库单", 1100, 480],
+  ];
+
+  const paths = [
+    ["M180 68 H220"],
+    ["M300 96 V130 H500 V162", true],
+    ["M780 68 H820"],
+    ["M700 96 V162"],
+    ["M700 162 V96"],
+    ["M900 96 V162"],
+    ["M580 218 H620"],
+    ["M780 218 H820"],
+    ["M980 218 H1020"],
+    ["M180 368 H220"],
+    ["M380 368 H420"],
+    ["M580 368 H620"],
+    ["M780 368 H820"],
+    ["M980 368 H1020"],
+    ["M300 396 V452"],
+    ["M380 508 H420"],
+    ["M580 508 H620"],
+    ["M780 508 H820"],
+    ["M980 508 H1020"],
+  ];
+
+  const currentTag = currentKey === "销售增值税专用发票" ? "已开票" : currentKey === "应收单" ? "待开票" : currentKey === "销售出库单" ? "待出库" : status || "当前";
+  const chips = [
+    ["订单交付", `${row.shipDate ? Math.max(0, Math.round(daysBetween(row.orderDate, row.shipDate) || 0)) : "—"} 天`],
+    ["当前节点", currentTag],
+    ["承诺交期", row.dueDate || "—"],
+    ["客户", row.customer || "—"],
+  ];
+
+  return `<div class="otd-map-meta">${chips
+    .map(([label, value]) => `<span><i>${label}</i><b>${esc(value)}</b></span>`)
+    .join("")}</div>
+  <div class="otd-process-map">
+    <svg class="otd-map-lines" viewBox="0 0 1200 560" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <marker id="otd-map-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0 0 L7 3.5 L0 7 z" fill="#98a2b3"></path>
+        </marker>
+      </defs>
+      <line x1="20" y1="272" x2="1180" y2="272" stroke="#d0d5dd" stroke-width="1" stroke-dasharray="2 6" opacity=".55"></line>
+      ${paths
+        .map(
+          ([d, dashed]) =>
+            `<path d="${d}" fill="none" stroke="#b8c0cc" stroke-width="1.2"${dashed ? ` stroke-dasharray="4 4"` : ""} marker-end="url(#otd-map-arrow)"></path>`
+        )
+        .join("")}
+    </svg>
+    ${nodes
+      .map(([key, x, y]) => {
+        const item = stateOf(key);
+        return `<div class="otd-map-node is-${item.state}${key === currentKey ? " is-current" : ""}" style="left:${(x / 12).toFixed(2)}%;top:${(y / 5.6).toFixed(2)}%">
+          ${key === currentKey ? `<span class="otd-map-badge">${esc(currentTag)}</span>` : ""}
+          <div class="otd-map-name">${key}</div>
+          <div class="otd-map-state">${esc(item.text)}</div>
+        </div>`;
+      })
+      .join("")}
+    <span class="otd-map-label" style="left:24%;top:21.5%">无关联单据</span>
+    <span class="otd-map-label is-vertical" style="left:1.2%;top:33%">寄售销售订单</span>
+  </div>
+  <div class="otd-map-note">主链按当前订单进度着色；采购、退货、调拨分支为按需节点，暂不参与进度计算。</div>`;
 }
 
 function otdNodeCard(rows) {
   const row = otdTimelineRow(rows);
-  const shippedDays = row && row.shipDate ? daysBetween(row.orderDate, row.shipDate) : null;
   return `<section class="otd-card otd-card-node" id="otd-node-card">
     <div class="otd-card-head">
       <h2>节点追踪 <span class="otd-scope">${row ? esc(row.bill) : "—"}</span></h2>
     </div>
-    <div class="otd-node-body">
-      <div class="otd-node-kpi">
-        <div class="k">订单交付</div>
-        <div class="v">${shippedDays === null ? "—" : Math.round(shippedDays)}<small>天</small></div>
-        <div class="s">${row ? esc(row.node || "") : ""}</div>
-      </div>
-      ${otdOrderFlow(row)}
-    </div>
+    ${otdOrderFlow(row)}
   </section>`;
 }
 
