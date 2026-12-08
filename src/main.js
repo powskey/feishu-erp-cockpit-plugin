@@ -2778,6 +2778,28 @@ const OTD_ORDER_FLOW = [
   "销售发票",
 ];
 
+const OTD_MAP_STAGE = {
+  销售订单: "营销",
+  MPS计划订单: "计划",
+  MRP计划订单: "计划",
+  生产订单: "制造",
+  生产领料: "制造",
+  生产汇报: "制造",
+  生产入库: "制造",
+  发货通知单: "仓储",
+  销售出库单: "仓储",
+  应收单: "结算",
+  销售增值税专用发票: "结算",
+  采购申请单: "采购",
+  采购订单: "采购",
+  收料通知单: "采购",
+  采购入库单: "采购",
+  退货通知单: "仓储",
+  销售退货单: "仓储",
+  调拨申请单: "仓储",
+  直接调拨单: "仓储",
+};
+
 function otdOrderFlow(row) {
   if (!row) return `<div class="otd-empty">暂无订单</div>`;
   const hasShip = Boolean(row.shipDate);
@@ -2896,11 +2918,12 @@ function otdOrderFlow(row) {
     ${nodes
       .map(([key, x, y]) => {
         const item = stateOf(key);
-        return `<div class="otd-map-node is-${item.state}${key === currentKey ? " is-current" : ""}" style="left:${(x / 12).toFixed(2)}%;top:${(y / 5.6).toFixed(2)}%">
+        const stage = OTD_MAP_STAGE[key] || "";
+        return `<button type="button" class="otd-map-node is-${item.state}${key === currentKey ? " is-current" : ""}" data-map-stage="${stage}" title="点击查看${stage}阶段明细" style="left:${(x / 12).toFixed(2)}%;top:${(y / 5.6).toFixed(2)}%">
           ${key === currentKey ? `<span class="otd-map-badge">${esc(currentTag)}</span>` : ""}
           <div class="otd-map-name">${key}</div>
           <div class="otd-map-state">${esc(item.text)}</div>
-        </div>`;
+        </button>`;
       })
       .join("")}
     <span class="otd-map-label" style="left:24%;top:21.5%">无关联单据</span>
@@ -4664,6 +4687,17 @@ function render() {
   if (isConfig) renderConfig();
   else renderCockpit();
 }
+
+app.addEventListener("click", (event) => {
+  const node = event.target.closest("[data-map-stage]");
+  if (!node) return;
+  const stage = node.getAttribute("data-map-stage");
+  if (!stage) return;
+  state.otdDrill = stage;
+  state.otdAnalysis = "";
+  state.otdDrillFilter = "";
+  renderCockpit();
+});
 
 function renderBootSkeleton() {
   document.body.classList.add("otd-light");
