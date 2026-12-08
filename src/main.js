@@ -2831,6 +2831,7 @@ const OTD_NODE_DOC_META = {
     cols: ["订单号", "客户", "订单日期", "承诺交期", "出库日期", "当前节点", "状态"],
     fields: ["订单号", "客户", "订单日期", "承诺交期", "出库日期", "当前节点", "状态"],
     widths: [18, 20, 12, 12, 12, 14, 12],
+    empty: "未找到该销售订单",
   },
   MPS计划订单: {
     source: "planDetail",
@@ -2838,6 +2839,7 @@ const OTD_NODE_DOC_META = {
     cols: ["生产订单号", "销售订单号", "物料编码", "计划排程数量", "生产订单日期", "交付进度", "预警"],
     fields: ["生产订单号", "销售订单号", "物料编码", "计划排程数量", "生产订单日期", "交付进度", "预警"],
     widths: [17, 17, 14, 12, 14, 14, 12],
+    empty: "该销售订单没有关联的计划订单",
   },
   MRP计划订单: {
     source: "planDetail",
@@ -2845,6 +2847,7 @@ const OTD_NODE_DOC_META = {
     cols: ["生产订单号", "销售订单号", "物料编码", "计划排程数量", "生产订单日期", "交付进度", "预警"],
     fields: ["生产订单号", "销售订单号", "物料编码", "计划排程数量", "生产订单日期", "交付进度", "预警"],
     widths: [17, 17, 14, 12, 14, 14, 12],
+    empty: "该销售订单没有关联的计划订单",
   },
   生产订单: {
     source: "productionDetail",
@@ -2853,6 +2856,7 @@ const OTD_NODE_DOC_META = {
     fields: ["生产订单号", "物料编码", "计划数量", "入库数量", "实际开工", "实际完工", "交付进度", "预警"],
     widths: [17, 14, 11, 11, 13, 13, 11, 10],
     note: "按当前销售订单关联的生产订单展示",
+    empty: "该销售订单没有直接关联的生产订单（可能为备货生产）",
   },
   生产领料: { source: null, note: "生产领料单明细未接入，当前只统计单据数" },
   生产汇报: { source: null, note: "生产汇报单明细未接入" },
@@ -2863,6 +2867,7 @@ const OTD_NODE_DOC_META = {
     fields: ["生产订单号", "物料编码", "入库数量", "实际完工", "制造周期天数", "交付进度", "预警"],
     widths: [18, 15, 12, 14, 14, 14, 13],
     note: "按当前销售订单关联的生产订单展示",
+    empty: "该销售订单没有直接关联的生产入库单（可能为备货生产）",
   },
   发货通知单: {
     source: "storageDetail",
@@ -2871,6 +2876,7 @@ const OTD_NODE_DOC_META = {
     fields: ["订单号", "客户", "出库单号", "出库日期", "仓储天数", "状态"],
     widths: [20, 22, 16, 14, 12, 16],
     note: "发货/出库明细",
+    empty: "该销售订单尚未发货",
   },
   销售出库单: {
     source: "storageDetail",
@@ -2878,6 +2884,7 @@ const OTD_NODE_DOC_META = {
     cols: ["订单号", "客户", "出库单号", "出库日期", "仓储天数", "状态"],
     fields: ["订单号", "客户", "出库单号", "出库日期", "仓储天数", "状态"],
     widths: [20, 22, 16, 14, 12, 16],
+    empty: "该销售订单尚未发货",
   },
   应收单: {
     source: "settlementDetail",
@@ -2886,6 +2893,7 @@ const OTD_NODE_DOC_META = {
     fields: ["应收单号", "客户", "应收日期", "应收金额", "已收款金额", "回款比例", "状态"],
     widths: [20, 22, 13, 13, 13, 10, 9],
     money: [3, 4],
+    empty: "该销售订单尚未产生应收单",
   },
   销售增值税专用发票: {
     source: "settlementDetail",
@@ -2895,6 +2903,7 @@ const OTD_NODE_DOC_META = {
     widths: [22, 24, 14, 14, 12, 14],
     money: [3],
     note: "按应收开票状态展示",
+    empty: "该销售订单尚未开票",
   },
   采购申请单: { source: null, note: "采购申请单明细未接入" },
   采购订单: { source: null, note: "采购订单与销售订单关联未接入，暂不展示" },
@@ -2969,7 +2978,7 @@ async function openOtdNodeDocs(name) {
     : meta.source
       ? rows.length
         ? otdDocTable(meta, rows)
-        : `<div class="otd-doc-empty">${state.otdSelected ? `当前订单 ${esc(state.otdSelected)} 在该节点暂无单据` : "当前没有可展示的单据"}</div>`
+        : `<div class="otd-doc-empty">${esc(meta.empty || (state.otdSelected ? `当前订单 ${state.otdSelected} 在该节点暂无单据` : "当前没有可展示的单据"))}</div>`
       : `<div class="otd-doc-empty">${esc(meta.note || "该节点明细待接入")}</div>`;
   const noteText = usedFallback
     ? "当前订单未匹配到明细，已展示最新单据；生产订单与销售订单关联待补"
