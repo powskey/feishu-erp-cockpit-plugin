@@ -2937,6 +2937,17 @@ function renderOtdPage() {
     });
   });
 
+  app.querySelectorAll("[data-flow-stage]").forEach((node) => {
+    node.addEventListener("click", () => {
+      const stage = node.getAttribute("data-flow-stage");
+      if (!stage) return;
+      state.otdDrill = stage;
+      state.otdAnalysis = "";
+      state.otdDrillFilter = "";
+      renderCockpit();
+    });
+  });
+
   const analysisBtn = document.getElementById("otd-analysis-btn");
   if (analysisBtn) analysisBtn.addEventListener("click", openAnalysisDrawer);
 
@@ -3653,16 +3664,6 @@ function renderOtdDrill(stage) {
     tr.addEventListener("click", () => {
       state.otdDrill = "";
       state.otdSelected = tr.getAttribute("data-bill") || "";
-      renderCockpit();
-    });
-  });
-  app.querySelectorAll("[data-flow-stage]").forEach((node) => {
-    node.addEventListener("click", () => {
-      const stage = node.getAttribute("data-flow-stage");
-      if (!stage) return;
-      state.otdDrill = stage;
-      state.otdAnalysis = "";
-      state.otdDrillFilter = "";
       renderCockpit();
     });
   });
