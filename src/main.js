@@ -6,6 +6,7 @@ import "./style.css";
 const app = document.getElementById("app");
 let otdTrackTimer = null;
 let otdTrackPausedUntil = 0;
+let nodeDocToken = 0;
 const inFeishu = window.parent !== window;
 
 let dash = null;
@@ -544,6 +545,7 @@ const state = {
   otdDrill: "",
   otdDrillFilter: "",
   otdAnalysis: "",
+  nodeDocs: {},
 };
 
 const DEMO = {
@@ -2955,7 +2957,8 @@ function otdDocTable(meta, rows) {
   </table></div>`;
 }
 
-function openOtdNodeDocs(name) {
+async function openOtdNodeDocs(name) {
+  const token = ++nodeDocToken;
   const existing = document.getElementById("otd-node-doc");
   if (existing) existing.remove();
   const meta = OTD_NODE_DOC_META[name] || { source: null, note: "该节点明细待接入" };
@@ -2964,17 +2967,22 @@ function openOtdNodeDocs(name) {
   const flowRow = ((state.data && state.data.otdFlow) || []).find((row) => String(row["节点"]) === flowKey);
   const count = flowRow ? numOr(flowRow["单据数"], 0) : 0;
   const data = state.data || {};
-  let rows = meta.source ? data[meta.source] || [] : [];
-  const totalRows = rows.length;
+  const cachedRows = meta.source ? state.nodeDocs[meta.source] : null;
+  let sourceRows = cachedRows || (meta.source ? data[meta.source] || [] : []);
+  const totalRows = sourceRows.length;
+  let rows = sourceRows;
   if (meta.filter && state.otdSelected) {
     rows = rows.filter((row) => String(row[meta.filter] || "") === state.otdSelected);
   }
   rows = rows.slice(0, 20);
-  const body = meta.source
-    ? rows.length
-      ? otdDocTable(meta, rows)
-      : `<div class="otd-doc-empty">当前样本中没有找到${state.otdSelected ? `订单 ${esc(state.otdSelected)} 的` : ""}对应单据</div>`
-    : `<div class="otd-doc-empty">${esc(meta.note || "该节点明细待接入")}</div>`;
+  const canLoadMore = Boolean(!cachedRows && meta.source && meta.filter && state.otdSelected && rows.length === 0 && sdkReady);
+  const body = canLoadMore
+    ? `<div class="otd-doc-empty">正在加载更多单据明细…</div>`
+    : meta.source
+      ? rows.length
+        ? otdDocTable(meta, rows)
+        : `<div class="otd-doc-empty">${state.otdSelected ? `当前订单 ${esc(state.otdSelected)} 在该节点暂无单据` : "当前没有可展示的单据"}</div>`
+      : `<div class="otd-doc-empty">${esc(meta.note || "该节点明细待接入")}</div>`;
   const overlay = document.createElement("div");
   overlay.id = "otd-node-doc";
   overlay.className = "otd-drawer-overlay";
@@ -3011,6 +3019,18 @@ function openOtdNodeDocs(name) {
       state.otdDrillFilter = "";
       renderCockpit();
     });
+  }
+  if (canLoadMore) {
+    try {
+      const more = await readTableByName(cfg().tables[meta.source], 3000);
+      if (token !== nodeDocToken) return;
+      state.nodeDocs[meta.source] = more;
+      openOtdNodeDocs(name);
+    } catch (error) {
+      if (token !== nodeDocToken) return;
+      state.nodeDocs[meta.source] = [];
+      openOtdNodeDocs(name);
+    }
   }
 }
 
