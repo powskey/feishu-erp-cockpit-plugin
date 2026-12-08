@@ -488,6 +488,15 @@ const DEFAULTS = {
     logisticsDetail: "物流时长分析",
     settlementDetail: "结算金额分布",
     otdRate: "准交率",
+    aggReturn: "agg_return",
+    returnDetail: "base_return_detail",
+    turnover: "agg_inventory_turnover",
+    inventoryAge: "agg_inventory_age",
+    inventoryAgeDetail: "base_inventory_age",
+    kitting: "agg_kitting",
+    kittingDetail: "base_kitting",
+    loss: "agg_loss",
+    lossDetail: "base_loss",
   },
   sections: {
     kpi: true,
@@ -880,6 +889,90 @@ DEMO.inspectionDetail = DEMO.otdOrder.slice(0, 24).map((row, i) => {
   };
 });
 
+DEMO.aggReturn = (() => {
+  const types = ["采购退料", "销售退货", "生产退料"];
+  const rows = [];
+  for (let m = 0; m < 12; m++) {
+    const month = DEMO.salesMonth[m].月份;
+    types.forEach((type, i) => {
+      rows.push({ 类型: type, 月份: month, 单量: 4 + ((m + i * 3) % 9), 数量: 300 + ((m * 37 + i * 91) % 900), 原因: "本地演示" });
+    });
+  }
+  return rows;
+})();
+DEMO.returnDetail = Array.from({ length: 18 }, (_, i) => ({
+  类型: ["采购退料", "销售退货", "生产退料"][i % 3],
+  单据号: `TH-${String(i + 1).padStart(4, "0")}`,
+  日期: DEMO.salesMonth[11 - (i % 6)].月份 + "-08",
+  往来单位: ["南方电气", "通用净水科技", "生产车间"][i % 3],
+  物料: `MAT-${1000 + i}`,
+  数量: 200 + i * 30,
+  原因: "本地演示",
+}));
+DEMO.turnover = [
+  { 指标: "周转天数（中位）", 数值: 68.4, 口径: "按物料：当前库存 / (近12个月出库/365)，取中位数" },
+  { 指标: "周转次数（中位）", 数值: 5.33, 口径: "365 / 周转天数" },
+  { 指标: "可计算物料数", 数值: 1820, 口径: "有库存且有出库的物料" },
+  { 指标: "无出库物料数", 数值: 246, 口径: "有库存但近12个月无出库" },
+  { 指标: "库存物料数", 数值: 2066, 口径: "有正库存的物料" },
+  { 指标: "库存数量", 数值: 462644, 口径: "即时库存基本单位汇总" },
+  { 指标: "近12个月出库数量", 数值: 4595046, 口径: "销售出库实发数量汇总" },
+  { 指标: "入库日期覆盖率", 数值: 81.4, 口径: "批号带入库日期的库存行占比" },
+];
+DEMO.inventoryAge = [
+  { 库龄段: "0-30天", 数量: 92000, 物料数: 420 },
+  { 库龄段: "31-90天", 数量: 132000, 物料数: 610 },
+  { 库龄段: "91-180天", 数量: 84000, 物料数: 480 },
+  { 库龄段: "181-365天", 数量: 72000, 物料数: 390 },
+  { 库龄段: "365天以上", 数量: 58800, 物料数: 210 },
+  { 库龄段: "未知入库日期", 数量: 23844, 物料数: 160 },
+];
+DEMO.inventoryAgeDetail = Array.from({ length: 16 }, (_, i) => {
+  const age = [12, 45, 88, 126, 210, 320, 420, 560][i % 8];
+  return {
+    物料: `MAT-${1000 + i}`,
+    仓库: ["成品仓", "原材料仓", "半成品仓"][i % 3],
+    批号: `LOT-${2600000 + i}`,
+    入库日期: "2026-01-15",
+    库龄天数: age,
+    库存数量: 120 + i * 40,
+    库龄段: age <= 30 ? "0-30天" : age <= 90 ? "31-90天" : age <= 180 ? "91-180天" : age <= 365 ? "181-365天" : "365天以上",
+  };
+});
+DEMO.kitting = [
+  { 指标: "齐套率", 数值: 86.2, 口径: "无缺口物料 / 未完工工单需求物料" },
+  { 指标: "缺料物料数", 数值: 64, 口径: "需求 > 已领 + 当前库存" },
+  { 指标: "影响工单数", 数值: 128, 口径: "存在缺料物料的未完工生产订单" },
+  { 指标: "需求物料数", 数值: 464, 口径: "未完工生产订单用料清单物料" },
+  { 指标: "用料清单行", 数值: 18620, 口径: "近 180 天已审核用料清单" },
+];
+DEMO.kittingDetail = Array.from({ length: 14 }, (_, i) => ({
+  物料: `MAT-${1200 + i}`,
+  需求数量: 12000 - i * 300,
+  已领数量: 8000 - i * 200,
+  库存数量: 1200 + i * 80,
+  缺口数量: 1800 - i * 90,
+  影响工单数: 18 - i,
+}));
+DEMO.loss = (() => {
+  return DEMO.salesMonth.slice(8, 12).map((row, i) => ({
+    月份: row.月份,
+    报废数量: 1200 + i * 260,
+    不良退料数量: 640 + i * 130,
+    异常工单: 22 + i * 4,
+    损耗率: 1.2 + i * 0.16,
+  }));
+})();
+DEMO.lossDetail = Array.from({ length: 14 }, (_, i) => ({
+  生产订单: `MO-${String(800 + i)}`,
+  产品: `产品${i + 1}`,
+  报废数量: 40 + i * 12,
+  来料不良退料: 18 + i * 5,
+  作业不良退料: 12 + i * 4,
+  损耗率: 2.8 + i * 0.23,
+  日期: DEMO.salesMonth[11].月份 + "-12",
+}));
+
 function cfg() {
   const custom = state.config.customConfig || {};
   return {
@@ -1017,7 +1110,7 @@ async function loadData() {
       state.data = DEMO;
       state.otdOrders = mapOtdOrders(DEMO.otdOrder);
     } else {
-      const [otdKpi, otdStage, otdMonth, otdLate, otdOrder, purchaseDetail, planDetail, productionDetail, storageDetail, settlementDetail, inventory, salesMonth, purchaseMonth, outstockMonth, receivableMonth, inspectionDetail] = await Promise.all([
+      const [otdKpi, otdStage, otdMonth, otdLate, otdOrder, purchaseDetail, planDetail, productionDetail, storageDetail, settlementDetail, inventory, salesMonth, purchaseMonth, outstockMonth, receivableMonth, inspectionDetail, aggReturn, returnDetail, turnover, inventoryAge, inventoryAgeDetail, kitting, kittingDetail, loss, lossDetail] = await Promise.all([
         readTableByName(c.tables.otdKpi),
         readTableByName(c.tables.otdStage),
         readTableByName(c.tables.otdMonth, 100),
@@ -1034,6 +1127,15 @@ async function loadData() {
         readTableByName(c.tables.outstockMonth, 50),
         readTableByName(c.tables.receivableMonth, 50),
         readTableByName(c.tables.inspectionDetail, 3000),
+        readTableByName(c.tables.aggReturn, 200),
+        readTableByName(c.tables.returnDetail, 200),
+        readTableByName(c.tables.turnover, 20),
+        readTableByName(c.tables.inventoryAge, 20),
+        readTableByName(c.tables.inventoryAgeDetail, 200),
+        readTableByName(c.tables.kitting, 20),
+        readTableByName(c.tables.kittingDetail, 200),
+        readTableByName(c.tables.loss, 50),
+        readTableByName(c.tables.lossDetail, 200),
       ]);
       if (!otdKpi.length && !otdOrder.length) {
         throw new Error("未读取到 OTD 数据表，请检查插件配置中的表名绑定");
@@ -1055,6 +1157,15 @@ async function loadData() {
         outstockMonth,
         receivableMonth,
         inspectionDetail,
+        aggReturn,
+        returnDetail,
+        turnover,
+        inventoryAge,
+        inventoryAgeDetail,
+        kitting,
+        kittingDetail,
+        loss,
+        lossDetail,
       };
       state.otdOrders = mapOtdOrders(otdOrder);
       console.log("[otd] rows:", {
@@ -2973,6 +3084,27 @@ function otdDrillSecond(stage, stageMap, metrics, baseRows, drillRows) {
 
 function otdDrillThird(stage, baseRows, orderRows) {
   if (stage === "营销") return otdDrillTreemap(orderRows);
+  if (stage === "计划") {
+    const rows = (state.data && state.data.turnover) || [];
+    if (rows.length) return otdAnalysisTurnover(rows);
+  }
+  if (stage === "采购") {
+    const rows = (state.data && state.data.aggReturn) || [];
+    if (rows.length) return otdAnalysisReturn(rows);
+  }
+  if (stage === "制造") {
+    const rows = (state.data && state.data.loss) || [];
+    if (rows.length) return otdAnalysisLoss(rows);
+  }
+  if (stage === "仓储") {
+    const rows = (state.data && state.data.inventoryAge) || [];
+    if (rows.length) return otdAnalysisAge(rows);
+  }
+  if (stage === "结算") {
+    const sales = (state.data && state.data.salesMonth) || [];
+    const purchase = (state.data && state.data.purchaseMonth) || [];
+    if (sales.length) return otdAnalysisProfit(sales, purchase);
+  }
   const titles = {
     计划: "库存周转天数",
     采购: "仓退/验退分布",
@@ -3399,15 +3531,15 @@ const OTD_ANALYSIS_META = {
   制造达成趋势: { group: "制造", source: "production", chart: "monthly", field: "生产日期", chartTitle: "月度生产订单", tableTitle: "制造明细" },
   销售变现天数: { group: "财务", source: "settlement", chart: "monthly", field: "应收日期", chartTitle: "月度应收单", tableTitle: "结算明细" },
   不良原因分析: { group: "质量", source: "defect", chart: "defect", chartTitle: "不合格数量分布", tableTitle: "不合格明细" },
-  仓退验退分析: { group: "仓储", note: "金蝶无退货/验退分类数据" },
+  仓退验退分析: { group: "仓储", source: "return", chart: "return", chartTitle: "退货单量趋势", tableTitle: "退货明细" },
   合格率分析: { group: "质量", source: "quality", chart: "quality", chartTitle: "检验合格率", tableTitle: "检验明细" },
   库存水位分析: { group: "库存", source: "inventory", chart: "warehouse", chartTitle: "库存水位分布", tableTitle: "库存明细" },
-  库存周转天数: { group: "库存", note: "库存快照/出库成本未接入" },
-  库龄分析: { group: "库存", note: "库龄批次数据未接入" },
+  库存周转天数: { group: "库存", source: "turnover", chart: "turnover", chartTitle: "库存周转指标", tableTitle: "周转指标明细" },
+  库龄分析: { group: "库存", source: "age", chart: "age", chartTitle: "库龄分布", tableTitle: "库龄明细" },
   利润变化趋势: { group: "财务", source: "profit", chart: "profit", chartTitle: "月度销售/采购单量", tableTitle: "月度趋势" },
   平均检验时长: { group: "质量", source: "inspection", chart: "monthly", field: "检验日期", chartTitle: "月度检验单量", tableTitle: "检验明细" },
-  齐套关键物料: { group: "计划", note: "BOM 与库存关联未接入" },
-  损耗分析: { group: "制造", note: "BOM 实耗与报废数据未接入" },
+  齐套关键物料: { group: "计划", source: "kitting", chart: "kitting", chartTitle: "缺料 TOP 物料", tableTitle: "齐套缺口明细" },
+  损耗分析: { group: "制造", source: "loss", chart: "loss", chartTitle: "月度损耗趋势", tableTitle: "损耗明细" },
   物流进度分析: { group: "物流", note: "承运商字段 0% 覆盖" },
   物流时长分析: { group: "物流", note: "签收时间未接入" },
   运输方式及费用分布: { group: "物流", note: "运输费用字段未接入" },
@@ -3505,6 +3637,64 @@ function otdAnalysisKpis(meta, stageMap, metrics) {
       ["供应商数", fmt(suppliers.size), "家", "涉及供应商"],
     ];
   }
+  if (meta.source === "return") {
+    const rows = (state.data && state.data.aggReturn) || [];
+    const sumBy = (type) => rows.filter((row) => String(row["类型"]) === type).reduce((sum, row) => sum + numOr(row["单量"], 0), 0);
+    const total = rows.reduce((sum, row) => sum + numOr(row["单量"], 0), 0);
+    return [
+      ["退货单量", fmt(total), "张", "近12个月 · 单据去重"],
+      ["采购退料", fmt(sumBy("采购退料")), "张", ""],
+      ["销售退货", fmt(sumBy("销售退货")), "张", ""],
+      ["生产退料", fmt(sumBy("生产退料")), "张", "生产余料退回"],
+    ];
+  }
+  if (meta.source === "turnover") {
+    const rows = (state.data && state.data.turnover) || [];
+    const map = new Map(rows.map((row) => [String(row["指标"]), numOr(row["数值"], 0)]));
+    const days = map.get("成品周转天数（汇总）") || map.get("周转天数（汇总）") || map.get("周转天数（中位）") || 0;
+    const turns = map.get("成品周转次数（汇总）") || map.get("周转次数（汇总）") || map.get("周转次数（中位）") || 0;
+    return [
+      ["成品周转天数", days.toFixed(1), "天", "成品库存/日均出库"],
+      ["周转次数", turns.toFixed(2), "次/年", "365 / 周转天数"],
+      ["有出库物料", fmt(map.get("有出库物料数") || map.get("可计算物料数") || 0), "个", "当前快照"],
+      ["无出库物料", fmt(map.get("无出库物料数") || 0), "个", "近12个月无出库"],
+    ];
+  }
+  if (meta.source === "age") {
+    const rows = (state.data && state.data.inventoryAge) || [];
+    const total = rows.reduce((sum, row) => sum + numOr(row["数量"], 0), 0);
+    const getAge = (bucket) => rows.filter((row) => String(row["库龄段"]) === bucket).reduce((sum, row) => sum + numOr(row["数量"], 0), 0);
+    const old = getAge("365天以上");
+    return [
+      ["库存数量", money(total), "", "即时库存"],
+      ["365天以上", money(old), "", total ? ((old / total) * 100).toFixed(1) + "%" : "0.0%"],
+      ["181-365天", money(getAge("181-365天")), "", "超半年库存"],
+      ["未知入库日期", money(getAge("未知入库日期")), "", "批号缺入库日期"],
+    ];
+  }
+  if (meta.source === "kitting") {
+    const rows = (state.data && state.data.kitting) || [];
+    const map = new Map(rows.map((row) => [String(row["指标"]), numOr(row["数值"], 0)]));
+    return [
+      ["齐套率", (map.get("齐套率") || 0).toFixed(1), "%", "无缺口物料占比"],
+      ["缺料物料", fmt(map.get("缺料物料数") || 0), "个", "需求 > 已领 + 库存"],
+      ["影响工单", fmt(map.get("影响工单数") || 0), "张", "未完工生产订单"],
+      ["需求物料", fmt(map.get("需求物料数") || 0), "个", "用料清单物料"],
+    ];
+  }
+  if (meta.source === "loss") {
+    const rows = (state.data && state.data.loss) || [];
+    const scrap = rows.reduce((sum, row) => sum + numOr(row["报废数量"], 0), 0);
+    const defect = rows.reduce((sum, row) => sum + numOr(row["不良退料数量"], 0), 0);
+    const mos = rows.reduce((sum, row) => sum + numOr(row["异常工单"], 0), 0);
+    const rate = rows.length ? rows.reduce((sum, row) => sum + numOr(row["损耗率"], 0), 0) / rows.length : 0;
+    return [
+      ["报废数量", fmt(Math.round(scrap)), "", "近12个月 · 用料清单"],
+      ["不良退料", fmt(Math.round(defect)), "", "来料 + 作业不良"],
+      ["异常工单", fmt(mos), "张", "有报废/不良退料"],
+      ["月均损耗率", rate.toFixed(2), "%", "报废+不良退料/需求"],
+    ];
+  }
   return [];
 }
 
@@ -3525,6 +3715,11 @@ function otdAnalysisChart(meta, rows, metrics) {
   }
   if (meta.chart === "progress") return otdDrillProgress(rows);
   if (meta.chart === "status") return otdDrillStatus(metrics);
+  if (meta.chart === "return") return otdAnalysisReturn((state.data && state.data.aggReturn) || []);
+  if (meta.chart === "turnover") return otdAnalysisTurnover((state.data && state.data.turnover) || []);
+  if (meta.chart === "age") return otdAnalysisAge((state.data && state.data.inventoryAge) || []);
+  if (meta.chart === "kitting") return otdAnalysisKitting((state.data && state.data.kittingDetail) || []);
+  if (meta.chart === "loss") return otdAnalysisLoss((state.data && state.data.loss) || []);
   if (meta.chart === "warehouse") return otdAnalysisWarehouse((state.data && state.data.inventory) || []);
   if (meta.chart === "profit") return otdAnalysisProfit((state.data && state.data.salesMonth) || [], (state.data && state.data.purchaseMonth) || []);
   if (meta.chart === "quality") {
@@ -3579,6 +3774,110 @@ function otdAnalysisDefect(rows) {
       </div>`
     )
     .join("")}</div><div class="otd-drill-legend">不合格数量 · 金蝶未维护不良原因，按业务类型汇总</div>`;
+}
+
+function otdAnalysisReturn(rows) {
+  const types = ["采购退料", "销售退货", "生产退料"];
+  const colors = { 采购退料: "#2B6CFF", 销售退货: "#F59E0B", 生产退料: "#7C5CFC" };
+  const map = new Map();
+  for (const row of rows) {
+    const month = String(row["月份"] || "");
+    if (!month) continue;
+    if (!map.has(month)) map.set(month, { 采购退料: 0, 销售退货: 0, 生产退料: 0 });
+    const item = map.get(month);
+    const type = String(row["类型"] || "");
+    item[type] = (item[type] || 0) + numOr(row["单量"], 0);
+  }
+  const months = [...map.keys()].sort().slice(-12);
+  if (!months.length) return `<div class="otd-empty">暂无退货数据</div>`;
+  const max = Math.max(...months.map((month) => types.reduce((sum, type) => sum + (map.get(month)[type] || 0), 0)), 1);
+  return `<div class="otd-profit-chart">${months
+    .map((month) => {
+      const item = map.get(month);
+      return `<div class="otd-profit-group">
+        <div class="otd-profit-bars">${types
+          .map((type) => `<i title="${type} ${item[type] || 0}" style="height:${(((item[type] || 0) / max) * 100).toFixed(1)}%;background:${colors[type]}"></i>`)
+          .join("")}</div>
+        <span>${month.slice(2)}</span>
+      </div>`;
+    })
+    .join("")}</div><div class="otd-drill-legend">${types
+    .map((type) => `<i style="background:${colors[type]}"></i>${type}`)
+    .join(" ")} · 单量按单据去重</div>`;
+}
+
+function otdAnalysisTurnover(rows) {
+  const map = new Map(rows.map((row) => [String(row["指标"]), numOr(row["数值"], 0)]));
+  const days = map.get("成品周转天数（汇总）") || map.get("周转天数（汇总）") || map.get("周转天数（中位）") || 0;
+  const materials = map.get("有出库物料数") || map.get("可计算物料数") || 0;
+  const noOut = map.get("无出库物料数") || 0;
+  return `${otdDrillGauge(days.toFixed(1), "天", "成品库存 / 日均销售出库 · 基本单位汇总", Math.min(100, (days / 365) * 100))}
+    <div class="otd-drill-legend">有出库物料 ${fmt(materials)} 个 · 无出库物料 ${fmt(noOut)} 个 · 明细见「周转指标」</div>`;
+}
+
+function otdAnalysisAge(rows) {
+  if (!rows.length) return `<div class="otd-empty">暂无库存快照</div>`;
+  const colors = { "0-30天": "#12B76A", "31-90天": "#2B6CFF", "91-180天": "#F59E0B", "181-365天": "#F97316", "365天以上": "#E5484D", 未知入库日期: "#98A2B3" };
+  const ordered = ["0-30天", "31-90天", "91-180天", "181-365天", "365天以上", "未知入库日期"]
+    .map((bucket) => [bucket, rows.filter((row) => String(row["库龄段"]) === bucket)])
+    .filter(([, items]) => items.length);
+  const total = rows.reduce((sum, row) => sum + numOr(row["数量"], 0), 0) || 1;
+  const max = Math.max(...rows.map((row) => numOr(row["数量"], 0)), 1);
+  return `<div class="otd-drill-hbars otd-analysis-hbars">${ordered
+    .map(([bucket, items]) => {
+      const qty = items.reduce((sum, row) => sum + numOr(row["数量"], 0), 0);
+      return `<div class="otd-drill-hbar">
+        <span title="${esc(bucket)}">${esc(bucket)}</span>
+        <div class="track"><i style="width:${((qty / max) * 100).toFixed(1)}%;background:${colors[bucket] || "#2B6CFF"}"></i></div>
+        <b>${money(qty)} · ${((qty / total) * 100).toFixed(1)}%</b>
+      </div>`;
+    })
+    .join("")}</div><div class="otd-drill-legend">库存数量按库龄段汇总 · 批号入库日期覆盖不足的部分归入「未知入库日期」</div>`;
+}
+
+function otdAnalysisKitting(rows) {
+  const top = rows.filter((row) => numOr(row["缺口数量"], 0) > 0).slice(0, 8);
+  if (!top.length) return `<div class="otd-empty">当前无缺料物料</div>`;
+  const max = Math.max(...top.map((row) => numOr(row["缺口数量"], 0)), 1);
+  return `<div class="otd-drill-hbars otd-analysis-hbars">${top
+    .map((row) => {
+      const shortage = numOr(row["缺口数量"], 0);
+      const label = String(row["物料"] || "未命名");
+      return `<div class="otd-drill-hbar">
+        <span title="${esc(label)}">${esc(label)}</span>
+        <div class="track"><i style="width:${((shortage / max) * 100).toFixed(1)}%;background:#E5484D"></i></div>
+        <b>${fmt(shortage)}</b>
+      </div>`;
+    })
+    .join("")}</div><div class="otd-drill-legend">缺口数量 TOP 8 · 需求 − 已领 − 当前库存 · 影响 ${fmt(
+      top.reduce((sum, row) => sum + numOr(row["影响工单数"], 0), 0)
+    )} 张工单（含重复）</div>`;
+}
+
+function otdAnalysisLoss(rows) {
+  if (!rows.length) return `<div class="otd-empty">暂无损耗数据</div>`;
+  const months = rows.map((row) => row["月份"]).filter(Boolean).sort().slice(-12);
+  if (!months.length) return `<div class="otd-empty">暂无损耗数据</div>`;
+  const map = new Map(rows.map((row) => [String(row["月份"]), row]));
+  const max = Math.max(
+    ...months.map((month) => {
+      const row = map.get(month) || {};
+      return Math.max(numOr(row["报废数量"], 0), numOr(row["不良退料数量"], 0));
+    }),
+    1
+  );
+  return `<div class="otd-profit-chart">${months
+    .map((month) => {
+      const row = map.get(month) || {};
+      return `<div class="otd-profit-group">
+        <div class="otd-profit-bars">
+          <i title="报废 ${numOr(row["报废数量"], 0)}" style="height:${((numOr(row["报废数量"], 0) / max) * 100).toFixed(1)}%;background:#E5484D"></i>
+          <i title="不良退料 ${numOr(row["不良退料数量"], 0)}" style="height:${((numOr(row["不良退料数量"], 0) / max) * 100).toFixed(1)}%;background:#F59E0B"></i>
+        </div>
+        <span>${month.slice(2)}</span>
+      </div>`;
+    })
+    .join("")}</div><div class="otd-drill-legend"><i style="background:#E5484D"></i>报废数量 <i style="background:#F59E0B"></i>不良退料数量 · 按用料清单需求日期归月</div>`;
 }
 
 function otdAnalysisProfit(sales, purchase) {
@@ -3653,9 +3952,37 @@ function otdAnalysisTable(type, rows) {
       fields: ["月份", "销售单量", "采购单量", "差额"],
       widths: [25, 25, 25, 25],
     },
+    return: {
+      cols: ["类型", "单据号", "日期", "往来单位", "物料", "数量", "原因"],
+      fields: ["类型", "单据号", "日期", "往来单位", "物料", "数量", "原因"],
+      widths: [12, 16, 13, 18, 13, 9, 19],
+    },
+    turnover: {
+      cols: ["指标", "数值", "口径"],
+      fields: ["指标", "数值", "口径"],
+      widths: [24, 18, 58],
+    },
+    age: {
+      cols: ["物料", "仓库", "批号", "入库日期", "库龄天数", "库存数量", "库龄段"],
+      fields: ["物料", "仓库", "批号", "入库日期", "库龄天数", "库存数量", "库龄段"],
+      widths: [16, 13, 17, 13, 10, 12, 19],
+    },
+    kitting: {
+      cols: ["物料", "需求数量", "已领数量", "库存数量", "缺口数量", "影响工单数"],
+      fields: ["物料", "需求数量", "已领数量", "库存数量", "缺口数量", "影响工单数"],
+      widths: [28, 15, 15, 14, 13, 15],
+    },
+    loss: {
+      cols: ["生产订单", "产品", "报废数量", "来料不良退料", "作业不良退料", "损耗率", "日期"],
+      fields: ["生产订单", "产品", "报废数量", "来料不良退料", "作业不良退料", "损耗率", "日期"],
+      widths: [16, 17, 12, 15, 15, 10, 15],
+    },
   };
   if (type === "defect") {
     rows = rows.filter((row) => numOr(row["不合格数量"], 0) > 0);
+  }
+  if (type === "turnover") {
+    rows = rows.map((row) => ({ ...row, 数值: fmt(row["数值"]) }));
   }
   if (type === "profit") {
     const map = new Map();
@@ -3775,11 +4102,18 @@ function renderAnalysis(key) {
     inspection: state.data && state.data.inspectionDetail,
     quality: state.data && state.data.inspectionDetail,
     defect: state.data && state.data.inspectionDetail,
+    return: state.data && state.data.returnDetail,
+    turnover: state.data && state.data.turnover,
+    age: state.data && state.data.inventoryAgeDetail,
+    kitting: state.data && state.data.kittingDetail,
+    loss: state.data && state.data.lossDetail,
   };
   const rows = meta.source === "profit" ? [] : (meta.source ? sourceMap[meta.source] : []) || [];
   const kpis = meta.source ? otdAnalysisKpis(meta, stageMap, metrics) : [];
   const chart = meta.source ? otdAnalysisChart(meta, rows, metrics) : "";
   const table = meta.source ? otdAnalysisTable(meta.source, rows) : "";
+  const periodLabel = { kitting: "近 180 天", loss: "近 12 个月", turnover: "当前快照", age: "当前快照" }[meta.source] || "近 12 个月";
+  const sampleLabel = meta.source === "turnover" ? `指标 ${rows.length} 项` : `明细样本 ${fmt(rows.length)} 条`;
 
   app.innerHTML = `<div class="otd-app">
     <div class="otd-canvas">
@@ -3808,11 +4142,11 @@ function renderAnalysis(key) {
         meta.source
           ? `<section class="otd-analysis-body">
               <div class="otd-analysis-card">
-                <div class="head"><h3>${meta.chartTitle}</h3><span>近 12 个月 · 明细样本</span></div>
+                <div class="head"><h3>${meta.chartTitle}</h3><span>${periodLabel} · 明细样本</span></div>
                 ${chart}
               </div>
               <div class="otd-analysis-card otd-analysis-table">
-                <div class="head"><h3>${meta.tableTitle}</h3><span>${meta.source === "profit" ? "近 12 个月 · 金额已隐藏" : `明细样本 ${fmt(rows.length)} 条`}</span></div>
+                <div class="head"><h3>${meta.tableTitle}</h3><span>${meta.source === "profit" ? "近 12 个月 · 金额已隐藏" : sampleLabel}</span></div>
                 ${table}
               </div>
             </section>`
