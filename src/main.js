@@ -2859,21 +2859,27 @@ function otdDrillPlaceholder(note) {
 
 function otdDrillFirst(stage, baseRows, orderRows) {
   const base = baseRows || [];
-  if (stage === "营销") return otdDrillCombo(orderRows);
+  const monthly = (state.data && state.data.salesMonth) || [];
+  if (stage === "营销") {
+    return monthly.length ? otdDrillComboSeries(monthly, "订单数") : otdDrillCombo(orderRows);
+  }
   if (stage === "计划") {
     return base.length ? otdDrillComboField(base, "生产订单日期", "计划排程") : `<div class="otd-empty">明细表待灌数</div>`;
   }
   if (stage === "采购") {
-    return base.length ? otdDrillComboField(base, "采购日期", "采购订单数 · 金额已隐藏") : `<div class="otd-empty">明细表待灌数</div>`;
+    const rows = (state.data && state.data.purchaseMonth) || [];
+    return rows.length ? otdDrillComboSeries(rows, "采购订单数 · 金额已隐藏") : base.length ? otdDrillComboField(base, "采购日期", "采购订单数 · 金额已隐藏") : `<div class="otd-empty">明细表待灌数</div>`;
   }
   if (stage === "制造") {
     return base.length ? otdDrillComboField(base, "生产日期", "生产订单数") : `<div class="otd-empty">明细表待灌数</div>`;
   }
   if (stage === "仓储") {
-    return base.length ? otdDrillComboField(base, "出库日期", "出库订单数") : `<div class="otd-empty">明细表待灌数</div>`;
+    const rows = (state.data && state.data.outstockMonth) || [];
+    return rows.length ? otdDrillComboSeries(rows, "出库订单数") : base.length ? otdDrillComboField(base, "出库日期", "出库订单数") : `<div class="otd-empty">明细表待灌数</div>`;
   }
   if (stage === "结算") {
-    return base.length ? otdDrillComboField(base, "应收日期", "应收单数 · 金额已隐藏") : `<div class="otd-empty">明细表待灌数</div>`;
+    const rows = (state.data && state.data.receivableMonth) || [];
+    return rows.length ? otdDrillComboSeries(rows, "应收单数 · 金额已隐藏") : base.length ? otdDrillComboField(base, "应收日期", "应收单数 · 金额已隐藏") : `<div class="otd-empty">明细表待灌数</div>`;
   }
   return otdDrillMonthly(orderRows, "orders");
 }
@@ -2924,10 +2930,24 @@ function otdDrillComboHtml(months, values, label) {
   </div><div class="otd-drill-legend"><i style="background:#2B6CFF"></i>${esc(label)} <i style="background:#EFA13C"></i>累计占比</div>`;
 }
 
+function otdDrillComboSeries(rows, label) {
+  const map = {};
+  for (const row of rows) {
+    const month = String(row["月份"] || "");
+    if (month) map[month] = numOr(row["单量"], 0);
+  }
+  const months = Object.keys(map).sort().slice(-12);
+  if (!months.length) return `<div class="otd-empty">暂无数据</div>`;
+  return otdDrillComboHtml(months, months.map((month) => map[month]), label);
+}
+
 function otdDrillSecond(stage, stageMap, metrics, baseRows, drillRows) {
   const get = (name) => stageMap[name] || {};
   const rate = (row) => numOr(row["达成率"], 0);
-  if (stage === "营销") return otdDrillCombo(drillRows);
+  if (stage === "营销") {
+    const monthly = (state.data && state.data.salesMonth) || [];
+    return monthly.length ? otdDrillComboSeries(monthly, "订单数") : otdDrillCombo(drillRows);
+  }
   if (stage === "计划") return otdDrillPlaceholder("金蝶无齐套/库存水位时间戳");
   if (stage === "采购") {
     return otdDrillGauge(rate(get("采购")).toFixed(1), "%", "≤7天入库 · 采购订单→首次入库", rate(get("采购")));
