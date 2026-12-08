@@ -396,6 +396,15 @@ body.otd-light {
   font-size: 12px;
 }
 
+.otd-error {
+  background: #fdecec;
+  border: 1px solid #f5c2c4;
+  color: #b42318;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 11px;
+}
+
 .otd-header {
   display: flex;
   align-items: center;

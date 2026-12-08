@@ -916,12 +916,16 @@ async function loadData() {
       ]);
       state.data = { users, logs, close, schedules, process, inventory, salesMonth, purchaseMonth, orgMonth, region, heat, outstockMonth, receivableMonth, daily, status, partner, audit, country, funnel, otdKpi, otdStage, otdLate, otdOrder };
       state.otdOrders = mapOtdOrders(otdOrder);
+      console.log("[otd] tables:", state.tableNames.join(","));
+      console.log("[otd] otdOrder rows:", otdOrder.length, "mapped:", state.otdOrders.length);
     }
     state.updatedAt = new Date();
     state.error = "";
   } catch (error) {
     state.error = String(error && error.message ? error.message : error);
+    console.error("[otd] load failed:", state.error);
     state.data = DEMO;
+    state.otdOrders = mapOtdOrders(DEMO.otdOrder);
   } finally {
     state.loading = false;
   }
@@ -2234,7 +2238,8 @@ function renderOtdPage() {
   const targetLead = 45;
   const reach = targetLead > 0 ? Math.min(100, Math.round((targetLead / Math.max(metrics.leadDays, 0.1)) * 100)) : 0;
 
-  app.innerHTML = `<div class="otd-app">    <header class="otd-header">
+  app.innerHTML = `<div class="otd-app">
+    ${state.error ? `<div class="otd-error">数据读取失败：${esc(state.error)} · 表 ${esc((state.tableNames || []).length)} 张</div>` : ""}    <header class="otd-header">
       <div class="otd-title">
         <span class="otd-logo">📊</span>
         <div>
