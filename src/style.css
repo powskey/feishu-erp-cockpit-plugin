@@ -370,6 +370,248 @@ button { font-family: inherit; }
 .bar-row.clickable:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .bar-row.clickable.loading { opacity: 0.5; }
 
+/* ================= OTD light theme (FineBI-like) ================= */
+body.otd-light {
+  background: #f2f4f8;
+  color: #1f2329;
+}
+
+.otd-app {
+  --o-bg: #f2f4f8;
+  --o-card: #ffffff;
+  --o-text: #1f2329;
+  --o-sub: #8a94a6;
+  --o-line: #e5e8ef;
+  --o-blue: #2b6cff;
+  --o-good: #12a150;
+  --o-warn: #f59e0b;
+  --o-bad: #e5484d;
+  min-height: 100%;
+  background: var(--o-bg);
+  color: var(--o-text);
+  padding: 14px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.otd-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: var(--o-card);
+  border-radius: 10px;
+  padding: 12px 16px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.otd-title { display: flex; align-items: center; gap: 10px; }
+.otd-logo { font-size: 22px; }
+.otd-title h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: 0.2px; }
+.otd-title p { margin: 2px 0 0; font-size: 10px; color: var(--o-sub); }
+
+.otd-filters { display: flex; gap: 10px; flex-wrap: wrap; }
+.otd-filters label { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--o-sub); }
+.otd-filters select,
+.otd-filters input {
+  height: 28px;
+  min-width: 120px;
+  border: 1px solid var(--o-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--o-text);
+  font-size: 11px;
+  padding: 0 8px;
+  font-family: var(--sans);
+}
+
+.otd-hero {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.otd-big {
+  border-radius: 12px;
+  padding: 16px 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #2b6cff 0%, #4f8cff 100%);
+  box-shadow: 0 6px 18px rgba(43, 108, 255, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.otd-big-label { font-size: 11px; opacity: 0.9; }
+.otd-big-value { font-family: var(--mono); font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -1px; }
+.otd-big-value small { font-size: 14px; font-weight: 500; margin-left: 3px; }
+.otd-big-meta { font-size: 10.5px; opacity: 0.92; }
+.otd-big-sub { margin-top: auto; font-size: 9.5px; line-height: 1.6; opacity: 0.85; }
+
+.otd-chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.otd-chip {
+  background: var(--o-card);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  border: 1px solid transparent;
+}
+
+.otd-chip-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  flex: none;
+}
+
+.otd-chip-body { min-width: 0; }
+.otd-chip-name { font-size: 10px; color: var(--o-sub); }
+.otd-chip-value { font-family: var(--mono); font-size: 19px; font-weight: 700; line-height: 1.2; }
+.otd-chip-value small { font-size: 9px; font-weight: 500; margin-left: 2px; color: var(--o-sub); }
+.otd-chip-meta { font-size: 8.5px; color: var(--o-sub); white-space: nowrap; }
+
+.otd-chip.good .otd-chip-value { color: var(--o-good); }
+.otd-chip.warn .otd-chip-value { color: var(--o-warn); }
+.otd-chip.bad .otd-chip-value { color: var(--o-bad); }
+.otd-chip.pending { opacity: 0.55; }
+.otd-chip.pending .otd-chip-value { font-size: 12px; color: var(--o-sub); }
+
+.otd-row {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.otd-card {
+  background: var(--o-card);
+  border-radius: 10px;
+  padding: 12px 14px 14px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  min-width: 0;
+}
+
+.otd-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--o-line);
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+.otd-card-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+.otd-card-head span { font-size: 9.5px; color: var(--o-sub); }
+
+.otd-funnel { display: flex; flex-direction: column; gap: 10px; padding: 6px 0; }
+
+.otd-funnel-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+}
+
+.otd-funnel-label { color: var(--o-sub); }
+.otd-funnel-track { position: relative; height: 18px; background: #f4f6fa; border-radius: 4px; overflow: hidden; }
+.otd-funnel-track i { display: block; height: 100%; border-radius: 4px; opacity: 0.9; }
+.otd-funnel-count {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: #1f2329;
+}
+.otd-funnel-rate { font-family: var(--mono); font-size: 9.5px; color: var(--o-sub); text-align: right; }
+
+.otd-table-wrap { overflow: auto; max-height: 320px; }
+
+.otd-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+.otd-table th {
+  position: sticky;
+  top: 0;
+  background: #f7f9fc;
+  color: var(--o-sub);
+  font-weight: 500;
+  font-size: 9.5px;
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--o-line);
+  white-space: nowrap;
+}
+.otd-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #f1f3f7;
+  white-space: nowrap;
+  color: var(--o-text);
+}
+.otd-table tr:hover td { background: #f7f9fc; }
+.otd-table td.ellipsis { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.otd-table .mono { font-family: var(--mono); font-size: 9.5px; color: #4a5464; }
+.otd-table .danger { color: var(--o-bad); }
+
+.otd-status { padding: 1px 6px; border-radius: 3px; font-size: 9px; }
+.otd-status.good { color: #12a150; background: #e9f7ef; }
+.otd-status.bad { color: #e5484d; background: #fdecec; }
+.otd-status.muted { color: #8a94a6; background: #f1f2f6; }
+
+.otd-timeline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  position: relative;
+  padding: 6px 0 2px;
+}
+
+.otd-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f7f9fc;
+}
+
+.otd-node.done { background: #eef4ff; }
+.otd-node-index {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  background: #dfe6f5;
+  color: #5a6a85;
+  flex: none;
+}
+.otd-node.done .otd-node-index { background: var(--o-blue); color: #fff; }
+.otd-node-label { font-size: 9.5px; color: var(--o-sub); }
+.otd-node-date { font-family: var(--mono); font-size: 10.5px; }
+
+@media (max-width: 1100px) {
+  .otd-hero { grid-template-columns: 1fr; }
+  .otd-row { grid-template-columns: 1fr; }
+  .otd-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* ---------- OTD stage cards ---------- */
 .stage-row {
   display: grid;
