@@ -3957,6 +3957,88 @@ button.primary:hover { filter: brightness(1.08); }
   .otd-map-state { font-size: 8px; }
 }
 
+.otd-doc-drawer {
+  width: min(920px, 94vw);
+  border-radius: 0 18px 18px 0;
+}
+
+.otd-doc-drawer .otd-drawer-body {
+  padding: 18px 20px 24px;
+}
+
+.otd-doc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 20px;
+  margin-bottom: 12px;
+}
+
+.otd-doc-meta span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.otd-doc-meta i {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--otd-faint);
+}
+
+.otd-doc-meta b {
+  font-size: 11px;
+  color: var(--otd-ink);
+}
+
+.otd-doc-table-wrap {
+  max-height: 58vh;
+  overflow: auto;
+  border: 1px solid var(--otd-line);
+  border-radius: 10px;
+  scrollbar-width: thin;
+}
+
+.otd-table-doc {
+  font-size: 11px;
+}
+
+.otd-table-doc th {
+  height: 30px;
+  font-size: 10.5px;
+}
+
+.otd-table-doc td {
+  height: 28px;
+  padding: 0 6px;
+  font-size: 10.5px;
+}
+
+.otd-doc-empty {
+  padding: 46px 20px;
+  border: 1px dashed var(--otd-line);
+  border-radius: 10px;
+  background: #fbfcfd;
+  text-align: center;
+  font-size: 11px;
+  color: var(--otd-faint);
+}
+
+.otd-doc-note {
+  margin-top: 10px;
+  font-size: 9px;
+  color: var(--otd-faint);
+}
+
+.otd-doc-actions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 720px) {
+  .otd-doc-drawer { width: 100vw; border-radius: 0; }
+}
+
 /* ---------- boot skeleton ---------- */
 .otd-boot .otd-skeleton-hero,
 .otd-boot .otd-skeleton-stage,

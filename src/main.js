@@ -2800,6 +2800,220 @@ const OTD_MAP_STAGE = {
   直接调拨单: "仓储",
 };
 
+const OTD_NODE_FLOW_KEY = {
+  销售订单: "销售订单",
+  MPS计划订单: "MPS计划",
+  MRP计划订单: "MRP计划",
+  生产订单: "生产订单",
+  生产领料: "生产领料",
+  生产汇报: "生产汇报",
+  生产入库: "生产入库",
+  发货通知单: "发货通知",
+  销售出库单: "销售出库",
+  应收单: "应收单",
+  销售增值税专用发票: "销售发票",
+  采购申请单: "采购申请",
+  采购订单: "采购订单",
+  收料通知单: "收料通知",
+  采购入库单: "采购入库",
+  退货通知单: "退货通知",
+  销售退货单: "销售退货",
+  调拨申请单: "调拨申请",
+  直接调拨单: "直接调拨",
+};
+
+const OTD_NODE_DOC_META = {
+  销售订单: {
+    source: "otdOrder",
+    filter: "订单号",
+    cols: ["订单号", "客户", "订单日期", "承诺交期", "出库日期", "当前节点", "状态"],
+    fields: ["订单号", "客户", "订单日期", "承诺交期", "出库日期", "当前节点", "状态"],
+    widths: [18, 20, 12, 12, 12, 14, 12],
+  },
+  MPS计划订单: {
+    source: "planDetail",
+    filter: "销售订单号",
+    cols: ["生产订单号", "销售订单号", "物料编码", "计划排程数量", "生产订单日期", "交付进度", "预警"],
+    fields: ["生产订单号", "销售订单号", "物料编码", "计划排程数量", "生产订单日期", "交付进度", "预警"],
+    widths: [17, 17, 14, 12, 14, 14, 12],
+  },
+  MRP计划订单: {
+    source: "planDetail",
+    filter: "销售订单号",
+    cols: ["生产订单号", "销售订单号", "物料编码", "计划排程数量", "生产订单日期", "交付进度", "预警"],
+    fields: ["生产订单号", "销售订单号", "物料编码", "计划排程数量", "生产订单日期", "交付进度", "预警"],
+    widths: [17, 17, 14, 12, 14, 14, 12],
+  },
+  生产订单: {
+    source: "productionDetail",
+    filter: "销售订单号",
+    cols: ["生产订单号", "物料编码", "计划数量", "入库数量", "实际开工", "实际完工", "交付进度", "预警"],
+    fields: ["生产订单号", "物料编码", "计划数量", "入库数量", "实际开工", "实际完工", "交付进度", "预警"],
+    widths: [17, 14, 11, 11, 13, 13, 11, 10],
+  },
+  生产领料: { source: null, note: "生产领料单明细未接入，当前只统计单据数" },
+  生产汇报: { source: null, note: "生产汇报单明细未接入" },
+  生产入库: {
+    source: "productionDetail",
+    filter: "销售订单号",
+    cols: ["生产订单号", "物料编码", "入库数量", "实际完工", "制造周期天数", "交付进度", "预警"],
+    fields: ["生产订单号", "物料编码", "入库数量", "实际完工", "制造周期天数", "交付进度", "预警"],
+    widths: [18, 15, 12, 14, 14, 14, 13],
+  },
+  发货通知单: {
+    source: "storageDetail",
+    filter: "订单号",
+    cols: ["订单号", "客户", "出库单号", "出库日期", "仓储天数", "状态"],
+    fields: ["订单号", "客户", "出库单号", "出库日期", "仓储天数", "状态"],
+    widths: [20, 22, 16, 14, 12, 16],
+    note: "发货/出库明细",
+  },
+  销售出库单: {
+    source: "storageDetail",
+    filter: "订单号",
+    cols: ["订单号", "客户", "出库单号", "出库日期", "仓储天数", "状态"],
+    fields: ["订单号", "客户", "出库单号", "出库日期", "仓储天数", "状态"],
+    widths: [20, 22, 16, 14, 12, 16],
+  },
+  应收单: {
+    source: "settlementDetail",
+    filter: "销售订单号",
+    cols: ["应收单号", "客户", "应收日期", "应收金额", "已收款金额", "回款比例", "状态"],
+    fields: ["应收单号", "客户", "应收日期", "应收金额", "已收款金额", "回款比例", "状态"],
+    widths: [20, 22, 13, 13, 13, 10, 9],
+    money: [3, 4],
+  },
+  销售增值税专用发票: {
+    source: "settlementDetail",
+    filter: "销售订单号",
+    cols: ["应收单号", "客户", "应收日期", "应收金额", "回款比例", "状态"],
+    fields: ["应收单号", "客户", "应收日期", "应收金额", "回款比例", "状态"],
+    widths: [22, 24, 14, 14, 12, 14],
+    money: [3],
+    note: "按应收开票状态展示",
+  },
+  采购申请单: { source: null, note: "采购申请单明细未接入" },
+  采购订单: {
+    source: "purchaseDetail",
+    cols: ["采购订单号", "供应商", "物料编码", "采购数量", "入库数量", "采购日期", "交付进度", "预警"],
+    fields: ["采购订单号", "供应商", "物料编码", "采购数量", "入库数量", "采购日期", "交付进度", "预警"],
+    widths: [15, 20, 14, 10, 10, 12, 10, 9],
+    note: "按最新采购订单展示",
+  },
+  收料通知单: { source: null, note: "收料通知单明细未接入" },
+  采购入库单: {
+    source: "purchaseDetail",
+    cols: ["采购订单号", "供应商", "物料编码", "入库数量", "首次入库日期", "交付进度"],
+    fields: ["采购订单号", "供应商", "物料编码", "入库数量", "首次入库日期", "交付进度"],
+    widths: [20, 24, 16, 12, 15, 13],
+    note: "按最新采购订单展示",
+  },
+  退货通知单: {
+    source: "returnDetail",
+    cols: ["类型", "单据号", "日期", "往来单位", "物料", "数量", "原因"],
+    fields: ["类型", "单据号", "日期", "往来单位", "物料", "数量", "原因"],
+    widths: [12, 18, 13, 22, 15, 10, 10],
+    note: "按最新退货单据展示",
+  },
+  销售退货单: {
+    source: "returnDetail",
+    cols: ["类型", "单据号", "日期", "往来单位", "物料", "数量", "原因"],
+    fields: ["类型", "单据号", "日期", "往来单位", "物料", "数量", "原因"],
+    widths: [12, 18, 13, 22, 15, 10, 10],
+    note: "按最新退货单据展示",
+  },
+  调拨申请单: { source: null, note: "调拨明细未接入" },
+  直接调拨单: { source: null, note: "调拨明细未接入" },
+};
+
+function otdDocTable(meta, rows) {
+  const showMoney = cfg().showMoney;
+  const widths = meta.widths || meta.cols.map(() => 100 / meta.cols.length);
+  return `<div class="otd-doc-table-wrap"><table class="otd-table otd-table-doc">
+    <colgroup>${widths.map((width) => `<col style="width:${width}%"/>`).join("")}</colgroup>
+    <thead><tr>${meta.cols.map((col) => `<th>${col}</th>`).join("")}</tr></thead>
+    <tbody>${rows
+      .map(
+        (row) => `<tr>${meta.fields
+          .map((field, index) => {
+            let value = row[field];
+            if (value === undefined || value === null || value === "") value = "—";
+            if (meta.money && meta.money.includes(index) && !showMoney) value = "—";
+            if (field === "状态" || field === "预警" || field === "交付进度") {
+              const cls = ["延误", "超期", "未交付", "未回款"].includes(String(value))
+                ? "st-bad"
+                : ["正常", "已完工", "已回款"].includes(String(value))
+                  ? "st-ok"
+                  : "st-muted";
+              return `<td class="${cls}">${esc(value)}</td>`;
+            }
+            return `<td>${esc(value)}</td>`;
+          })
+          .join("")}</tr>`
+      )
+      .join("")}</tbody>
+  </table></div>`;
+}
+
+function openOtdNodeDocs(name) {
+  const existing = document.getElementById("otd-node-doc");
+  if (existing) existing.remove();
+  const meta = OTD_NODE_DOC_META[name] || { source: null, note: "该节点明细待接入" };
+  const stage = OTD_MAP_STAGE[name] || "";
+  const flowKey = OTD_NODE_FLOW_KEY[name];
+  const flowRow = ((state.data && state.data.otdFlow) || []).find((row) => String(row["节点"]) === flowKey);
+  const count = flowRow ? numOr(flowRow["单据数"], 0) : 0;
+  const data = state.data || {};
+  let rows = meta.source ? data[meta.source] || [] : [];
+  const totalRows = rows.length;
+  if (meta.filter && state.otdSelected) {
+    rows = rows.filter((row) => String(row[meta.filter] || "") === state.otdSelected);
+  }
+  rows = rows.slice(0, 20);
+  const body = meta.source
+    ? rows.length
+      ? otdDocTable(meta, rows)
+      : `<div class="otd-doc-empty">当前样本中没有找到${state.otdSelected ? `订单 ${esc(state.otdSelected)} 的` : ""}对应单据</div>`
+    : `<div class="otd-doc-empty">${esc(meta.note || "该节点明细待接入")}</div>`;
+  const overlay = document.createElement("div");
+  overlay.id = "otd-node-doc";
+  overlay.className = "otd-drawer-overlay";
+  overlay.innerHTML = `<aside class="otd-drawer otd-doc-drawer">
+    <div class="otd-drawer-head">
+      <h2>${esc(name)} · 单据</h2>
+      <button class="otd-drawer-close" id="otd-doc-close">×</button>
+    </div>
+    <div class="otd-drawer-body">
+      <div class="otd-doc-meta">
+        <span><i>当前订单</i><b>${esc(state.otdSelected || "全部")}</b></span>
+        <span><i>节点全量单据</i><b>${fmt(count)} 张</b></span>
+        <span><i>明细样本</i><b>${totalRows} 条${meta.filter && state.otdSelected ? `，匹配 ${rows.length} 条` : ""}</b></span>
+      </div>
+      ${body}
+      <div class="otd-doc-note">${esc(meta.note || "单据明细为当前插件加载的样本，非全量导出")}</div>
+      <div class="otd-doc-actions">
+        ${stage ? `<button class="otd-analysis-btn" id="otd-doc-stage">进入${stage}阶段看板 →</button>` : ""}
+      </div>
+    </div>
+  </aside>`;
+  document.body.appendChild(overlay);
+  const close = () => overlay.remove();
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) close();
+  });
+  document.getElementById("otd-doc-close").addEventListener("click", close);
+  const stageBtn = document.getElementById("otd-doc-stage");
+  if (stageBtn) {
+    stageBtn.addEventListener("click", () => {
+      close();
+      state.otdDrill = stage;
+      state.otdAnalysis = "";
+      state.otdDrillFilter = "";
+      renderCockpit();
+    });
+  }
+}
+
 function otdOrderFlow(row) {
   if (!row) return `<div class="otd-empty">暂无订单</div>`;
   const hasShip = Boolean(row.shipDate);
@@ -2918,8 +3132,7 @@ function otdOrderFlow(row) {
     ${nodes
       .map(([key, x, y]) => {
         const item = stateOf(key);
-        const stage = OTD_MAP_STAGE[key] || "";
-        return `<button type="button" class="otd-map-node is-${item.state}${key === currentKey ? " is-current" : ""}" data-map-stage="${stage}" title="点击查看${stage}阶段明细" style="left:${(x / 12).toFixed(2)}%;top:${(y / 5.6).toFixed(2)}%">
+        return `<button type="button" class="otd-map-node is-${item.state}${key === currentKey ? " is-current" : ""}" data-map-node="${key}" title="点击查看对应单据" style="left:${(x / 12).toFixed(2)}%;top:${(y / 5.6).toFixed(2)}%">
           ${key === currentKey ? `<span class="otd-map-badge">${esc(currentTag)}</span>` : ""}
           <div class="otd-map-name">${key}</div>
           <div class="otd-map-state">${esc(item.text)}</div>
@@ -4689,14 +4902,11 @@ function render() {
 }
 
 app.addEventListener("click", (event) => {
-  const node = event.target.closest("[data-map-stage]");
+  const node = event.target.closest("[data-map-node]");
   if (!node) return;
-  const stage = node.getAttribute("data-map-stage");
-  if (!stage) return;
-  state.otdDrill = stage;
-  state.otdAnalysis = "";
-  state.otdDrillFilter = "";
-  renderCockpit();
+  const name = node.getAttribute("data-map-node");
+  if (!name) return;
+  openOtdNodeDocs(name);
 });
 
 function renderBootSkeleton() {
